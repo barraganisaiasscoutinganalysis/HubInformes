@@ -565,3 +565,43 @@
 @media (max-width: 900px) { .lp .lp-header .lp-date { display: block; } }
 /* Barra de edición en pantallas angostas: se desliza de costado en vez de salirse */
 @media (max-width: 760px) { .lp-toolbar { max-width: calc(100vw - 16px); overflow-x: auto; scrollbar-width: none; } .lp-toolbar > * { flex: none; } }
+
+/* ---------- Panel de Google Drive ---------- */
+.lp-drive {
+  position: absolute; right: 0; bottom: calc(100% + 10px); width: min(420px, calc(100vw - 24px));
+  display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px 18px 18px;
+  border: 1px solid var(--lp-border); border-radius: 14px; background: #0d120f; box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.8);
+  font-family: 'Geist', system-ui, sans-serif; font-size: 13.5px; color: var(--lp-text); text-transform: none; letter-spacing: 0;
+}
+.lp-drive-head { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+.lp-drive-head b { font-size: 14px; }
+.lp-drive-x { display: inline-flex; padding: 4px; border: 0; background: none; color: var(--lp-muted); cursor: pointer; }
+.lp-drive-x svg { width: 16px; height: 16px; }
+.lp-drive-msg { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin: 0; line-height: 1.5; color: var(--lp-text); }
+.lp-drive-msg svg, .lp-drive-hint svg { width: 15px; height: 15px; flex: none; }
+.lp-drive-msg.is-ok svg, .lp-drive-hint.is-ok svg { color: var(--lp-green, #3ddc84); }
+.lp-drive-hint { display: flex; gap: 6px; margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--lp-muted); }
+.lp-drive code { padding: 1px 5px; border-radius: 5px; background: rgba(255, 255, 255, 0.07); font-size: 12px; word-break: break-all; }
+.lp-drive-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 100%; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.03); }
+.lp-drive-copy span { font-size: 12px; color: var(--lp-muted); }
+.lp-drive-link { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--lp-muted); font: inherit; font-size: 12.5px; cursor: pointer; }
+.lp-drive-link:hover { color: var(--lp-text); }
+.lp-drive-link svg { width: 14px; height: 14px; }
+.lp-drive a.ed-chip { text-decoration: none; }
+.lp-toolbar-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--lp-green, #3ddc84); }
+.ed-chip.is-drive { color: var(--lp-green, #3ddc84); text-decoration: none; }
+.lp-publish-login { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.lp-publish-login input { width: 100%; padding: 9px 11px; border: 1px solid var(--lp-border); border-radius: 9px; background: rgba(255,255,255,0.04); color: var(--lp-text); font: inherit; }
+.lp-publish-login button { align-self: flex-start; }
+.lp-publish-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.lp-publish a.ed-chip { text-decoration: none; }
+.lp-drive-hint a { color: var(--lp-gold, #f5b82e); }
+.lp-drive-hint.is-warn svg { color: #f5b82e; margin-top: 2px; }
+.lp .inf-video-ext { display: inline-block; margin-top: 6px; font-size: 12px; color: var(--lp-muted); text-transform: none; letter-spacing: 0; }
+.lp .inf-video-ext:hover { color: var(--lp-text); }
+/* Celular: la barra se desliza de costado, así que los paneles van fijos a la pantalla (si no, la barra los corta) */
+@media (max-width: 760px) {
+  /* sin blur: el blur haría que los paneles queden atrapados (y cortados) dentro de la barra */
+  .lp-toolbar { left: 8px; right: 8px; transform: none; width: max-content; margin: 0 auto; backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(10, 14, 12, 0.97); }
+  .lp-drive, .lp-fonts { position: fixed; left: 10px; right: 10px; bottom: 84px; width: auto; max-height: calc(100vh - 120px); overflow-y: auto; }
+}

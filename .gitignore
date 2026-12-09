@@ -9,3 +9,9 @@ data/videos
 
 # Configuración local de Claude Code
 .claude/settings.local.json
+
+# Credenciales y sesión de Google / del hub: nunca al repo
+data/private
+.env
+.env.*
+viewer/index.html

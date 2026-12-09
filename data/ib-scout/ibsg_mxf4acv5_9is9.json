@@ -200,7 +200,7 @@
     }
   ],
   "createdAt": "2026-12-08T19:53:41.537Z",
-  "updatedAt": "2026-12-09T17:11:47.129Z",
+  "updatedAt": "2026-12-09T17:53:22.576Z",
   "bruto": {
     "sourceId": "pre_1796224530204_agfi",
     "title": "EDT CENTRALES",
@@ -12521,13 +12521,21 @@
           "id": "vid_mxfhcp2q",
           "title": "EZEQUIEL BURDÍN - Creación con balón",
           "src": "/api/ib-scout/videos/mxfhcov7_clmtmr.mp4",
-          "note": "Pases progresivos, conducciones progresivas, pases filtrados y pases largos en ataque | Creditos: Scouten Football // Hernan Ezquerre"
+          "note": "Pases progresivos, conducciones progresivas, pases filtrados y pases largos en ataque | Creditos: Scouten Football // Hernan Ezquerre",
+          "drive": {
+            "id": "1GcaVdpP_icynJyoCPKRV1PdK-fnuxLwi",
+            "url": "https://drive.google.com/file/d/1GcaVdpP_icynJyoCPKRV1PdK-fnuxLwi/view"
+          }
         },
         {
           "id": "vid_mxfhdczn",
           "title": "EZEQUIEL BURDÍN - FASE DEFENSIVA",
           "src": "/api/ib-scout/videos/mxfhdcro_cwd7d2.mp4",
-          "note": "Duelos aéreos, duelos terrestres, cobertura de pelota, cortes al ras del piso. | Creditos: Scouten Football // Hernan Ezquerre"
+          "note": "Duelos aéreos, duelos terrestres, cobertura de pelota, cortes al ras del piso. | Creditos: Scouten Football // Hernan Ezquerre",
+          "drive": {
+            "id": "1zsNK_45Q45SXnSZnQMvDM_yw2ENSSfHt",
+            "url": "https://drive.google.com/file/d/1zsNK_45Q45SXnSZnQMvDM_yw2ENSSfHt/view"
+          }
         }
       ],
       "comparisonKeys": [
@@ -40108,13 +40116,21 @@
           "id": "vid_mxg5xh5d",
           "title": "GERONIMO SPINA | Creación con balón",
           "src": "/api/ib-scout/videos/mxg5xh2v_7uwc1d.mp4",
-          "note": "Pases filtrados, conducciones, pase largo."
+          "note": "Pases filtrados, conducciones, pase largo.",
+          "drive": {
+            "id": "11lSWfyKbN_u2nzn_FZje_Kfc5qanHtK0",
+            "url": "https://drive.google.com/file/d/11lSWfyKbN_u2nzn_FZje_Kfc5qanHtK0/view"
+          }
         },
         {
           "id": "vid_mxg5y7ho",
           "title": "GERONIMO SPINA | FASE DEFENSIVA",
           "src": "/api/ib-scout/videos/mxg5y7bv_mv0p2w.mp4",
-          "note": "Cruces, barridas, marcas, recuperaciones utilizando el cuerpo, duelos aéreos y anticipaciones"
+          "note": "Cruces, barridas, marcas, recuperaciones utilizando el cuerpo, duelos aéreos y anticipaciones",
+          "drive": {
+            "id": "1_JqOl2TP37xOGLPXUY9SVUx7yAdsbdkU",
+            "url": "https://drive.google.com/file/d/1_JqOl2TP37xOGLPXUY9SVUx7yAdsbdkU/view"
+          }
         }
       ]
     },
@@ -40238,19 +40254,31 @@
           "id": "vid_mxg6fcgq",
           "title": "RODRIGO ALVEZ | CREACIÓN CON BALÓN",
           "src": "/api/ib-scout/videos/mxg6fccs_oe27xj.mp4",
-          "note": "Pases filtrados, conducciones, pases largos, cambios de frente"
+          "note": "Pases filtrados, conducciones, pases largos, cambios de frente",
+          "drive": {
+            "id": "1FX2x35VQ0IWMpQAjU_vbV8R6HsglbUyu",
+            "url": "https://drive.google.com/file/d/1FX2x35VQ0IWMpQAjU_vbV8R6HsglbUyu/view"
+          }
         },
         {
           "id": "vid_mxg6klhe",
           "title": "RODRIGO ALVEZ | FASE DEFENSIVA",
           "src": "/api/ib-scout/videos/mxg6kl2o_d3djhr.mp4",
-          "note": "Coberturas, cierres, anticipos, duelos aéreos, barridas, desplazamientos con el cuerpo"
+          "note": "Coberturas, cierres, anticipos, duelos aéreos, barridas, desplazamientos con el cuerpo",
+          "drive": {
+            "id": "1pMXvcA51FwYE3oprQGMmsyqnMgT-Kjdx",
+            "url": "https://drive.google.com/file/d/1pMXvcA51FwYE3oprQGMmsyqnMgT-Kjdx/view"
+          }
         },
         {
           "id": "vid_mxg6l7dp",
           "title": "RODRIGO ALVEZ | FASE OFENSIVA",
           "src": "/api/ib-scout/videos/mxg6l77f_iz66r5.mp4",
-          "note": "Goles, asistencias, pases antes de una asistencia, jugadas peligrosas en ataque"
+          "note": "Goles, asistencias, pases antes de una asistencia, jugadas peligrosas en ataque",
+          "drive": {
+            "id": "1dW5U_ZwpfT5cAH93HA170ueQu_ZHoumi",
+            "url": "https://drive.google.com/file/d/1dW5U_ZwpfT5cAH93HA170ueQu_ZHoumi/view"
+          }
         }
       ],
       "playerEdits": {
@@ -48805,18 +48833,30 @@
           "id": "vid_mxgafmku",
           "title": "HERNAN CARROSO | Creación con balón",
           "src": "/api/ib-scout/videos/mxgafme9_xgyln3.mp4",
-          "note": "Pases filtrados, pases largos, conducciones"
+          "note": "Pases filtrados, pases largos, conducciones",
+          "drive": {
+            "id": "1s3WCpdhdfQRUj1xaU8vCbloMJP4HmCrD",
+            "url": "https://drive.google.com/file/d/1s3WCpdhdfQRUj1xaU8vCbloMJP4HmCrD/view"
+          }
         },
         {
           "id": "vid_mxgafy3u",
           "title": "HERNAN CARROSO | Fase Defensiva",
           "src": "/api/ib-scout/videos/mxgafxt8_9krtc6.mp4",
-          "note": "Recuperaciones, interceptaciones, coberturas y anticipos"
+          "note": "Recuperaciones, interceptaciones, coberturas y anticipos",
+          "drive": {
+            "id": "1et2otZIdCx-PUpF5ok7fHYS8Bz7OWFOb",
+            "url": "https://drive.google.com/file/d/1et2otZIdCx-PUpF5ok7fHYS8Bz7OWFOb/view"
+          }
         },
         {
           "id": "vid_mxgag6lt",
           "title": "HERNAN CARROSO | GOL A LIVERPOOL",
-          "src": "/api/ib-scout/videos/mxgag6kr_82rb4i.mp4"
+          "src": "/api/ib-scout/videos/mxgag6kr_82rb4i.mp4",
+          "drive": {
+            "id": "1lWoSrYauIope3j5oAuFYIdQevIg361a0",
+            "url": "https://drive.google.com/file/d/1lWoSrYauIope3j5oAuFYIdQevIg361a0/view"
+          }
         }
       ],
       "playerEdits": {
@@ -59611,19 +59651,31 @@
           "id": "vid_mxgcid5b",
           "title": "JAVIER VALLEJOS | Creación con Balón",
           "src": "/api/ib-scout/videos/mxgcid0g_s5z5ze.mp4",
-          "note": "Pases filtrados, conducciones, pases de primera hacia adelante, pase largo"
+          "note": "Pases filtrados, conducciones, pases de primera hacia adelante, pase largo",
+          "drive": {
+            "id": "1jxm-I7IIB8DbDdvjuB3nlRZuaqSDChDn",
+            "url": "https://drive.google.com/file/d/1jxm-I7IIB8DbDdvjuB3nlRZuaqSDChDn/view"
+          }
         },
         {
           "id": "vid_mxgcil2r",
           "title": "JAVIER VALLEJOS | FASE DEFENSIVA",
           "src": "/api/ib-scout/videos/mxgcikxe_8o6yrq.mp4",
-          "note": "Cortes, anticipos, rechaces"
+          "note": "Cortes, anticipos, rechaces",
+          "drive": {
+            "id": "1dbtKsfuZ63KcumAGSFFqeHyLapctwtvj",
+            "url": "https://drive.google.com/file/d/1dbtKsfuZ63KcumAGSFFqeHyLapctwtvj/view"
+          }
         },
         {
           "id": "vid_mxgcito0",
           "title": "JAVIER VALLEJOS | FASE OFENSIVA",
           "src": "/api/ib-scout/videos/mxgcitdj_5s0t8t.mp4",
-          "note": "Tiro libre, cabezazos, goles, asistencias"
+          "note": "Tiro libre, cabezazos, goles, asistencias",
+          "drive": {
+            "id": "1BZv1UoLbutoCzEbARFPv3zdLHQuYDjtk",
+            "url": "https://drive.google.com/file/d/1BZv1UoLbutoCzEbARFPv3zdLHQuYDjtk/view"
+          }
         }
       ]
     }
@@ -59702,6 +59754,13 @@
         "key": "sofa:1885488",
         "reason": "Oportunidad de mercado"
       }
+    ]
+  },
+  "disclaimer": {
+    "credits": [
+      "Hernan Esquerre",
+      "Juan Genova",
+      "Scouten Football"
     ]
   }
 }

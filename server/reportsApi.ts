@@ -212,12 +212,16 @@ export function reportsApi(): Plugin {
         const out = path.join(videosDir, '_export', `${path.basename(local, path.extname(local))}-720s.mp4`);
         if (fs.existsSync(out) && fs.statSync(out).mtimeMs > fs.statSync(local).mtimeMs) return out;
         fs.mkdirSync(path.dirname(out), { recursive: true });
+        const part = `${out}.part`;
         const ok = await new Promise<boolean>((resolve) => {
-          const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-i', local, '-vf', "scale='min(1280,iw)':-2", '-c:v', 'libx264', '-preset', 'slow', '-crf', '29', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', out]);
+          const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-i', local, '-vf', "scale='min(1280,iw)':-2", '-c:v', 'libx264', '-preset', 'slow', '-crf', '29', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', '-f', 'mp4', part]);
           ff.on('error', () => resolve(false));
           ff.on('close', (code) => resolve(code === 0));
         });
-        return ok && fs.existsSync(out) ? out : local;
+        // Se escribe aparte y recién al terminar bien pasa a la caché: si se corta a la mitad no queda un video roto
+        if (ok && fs.existsSync(part)) { fs.renameSync(part, out); return out; }
+        fs.rmSync(part, { force: true });
+        return local;
       };
       const smallLogo = (original: string) => {
         const out = path.join(root, 'export-template', 'logo-160.png');
@@ -277,6 +281,11 @@ export function reportsApi(): Plugin {
           // Videos subidos: van adentro del archivo para que se vean sin este servidor
           for (const inf of report.informes || []) {
             for (const video of inf.videos || []) {
+              // Ya está en Drive: va como link (el HTML queda liviano y el video en calidad completa)
+              if (video.drive?.id && /^[\w-]{10,}$/.test(video.drive.id)) {
+                video.src = `https://drive.google.com/file/d/${video.drive.id}/preview`;
+                continue;
+              }
               const name = typeof video.src === 'string' && video.src.startsWith(`${VIDEOS}/`) ? video.src.slice(VIDEOS.length + 1) : '';
               const local = name && /^[a-z0-9_]{3,40}\.(mp4|webm|mov|m4v)$/i.test(name) ? path.join(videosDir, name) : '';
               if (local && fs.existsSync(local)) {

@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, Ban, Bookmark, Check, FileUp, ImageUp, Plus, Search, Shield, Trophy, X, Link as LinkIcon, RotateCcw, SlidersHorizontal, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Ban, Bookmark, Check, FileUp, ImageUp, Plus, Search, Shield, Trophy, X, Link as LinkIcon, RotateCcw, SlidersHorizontal, Trash2, Upload, UploadCloud, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { InformeVideo, MetricPresetScope, PlayerEditField, PlayerInforme, PlayerSheet, ScoutReport, SheetComparison, SheetComparisonMetric, SheetMetricStat } from '../utils/scoutGenerator';
 import { informePlayer, parseSheetHtml, removeScoutInforme, updateScoutInforme, updateScoutNeto, updateScoutPresets, upsertScoutInformeFromSheet } from '../utils/scoutGenerator';
 import { getCountryCode } from '../utils/countryFlags';
+import { isLocalVideo, uploadVideoToDrive, useDrive } from '../utils/drive';
 import { crestPreviewUrl, findClubCrest, searchCrests, toDataUrl } from '../utils/dashCrests';
 import type { CrestOption } from '../utils/dashCrests';
 import { resizeImageFile } from '../utils/scoutGeneratorExport';
@@ -1012,6 +1013,7 @@ function FileVideo({ src }: { src: string }) {
 function VideoSection({ report, informe }: { report: ScoutReport; informe: PlayerInforme }) {
   const edit = useEditMode();
   const videos = informe.videos || [];
+  const drive = useDrive();
   const [progress, setProgress] = useState<number | null>(null);
   const [link, setLink] = useState('');
   const save = (next: InformeVideo[]) => updateScoutInforme(report.id, informe.id, { videos: next });
@@ -1029,7 +1031,14 @@ function VideoSection({ report, informe }: { report: ScoutReport; informe: Playe
       try {
         const json = JSON.parse(xhr.responseText);
         if (!json.success) throw new Error(json.error);
-        add(json.src, file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '));
+        const video = { id: `vid_${Date.now().toString(36)}`, title: file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '), src: json.src };
+        save([...videos, video]);
+        // Con Drive conectado, el video se sube solo (el original queda en la compu)
+        if (drive.status?.connected) {
+          void uploadVideoToDrive(report.id, informe.id, video)
+            .then((ok) => ok && toast.success(`"${video.title}" ya está en Drive.`))
+            .catch((err) => toast.error(`No se pudo subir a Drive: ${err?.message || 'error'}`));
+        }
       } catch (err: any) {
         toast.error(err?.message || 'No se pudo subir el video.');
       }
@@ -1069,8 +1078,22 @@ function VideoSection({ report, informe }: { report: ScoutReport; informe: Playe
                 <figcaption>
                   <div className="inf-video-head">
                     <Editable as="b" className="inf-video-title" value={video.title} placeholder="Título del video" onChange={(title) => patch(video.id, { title })} />
+                    {edit && isLocalVideo(video) && (
+                      video.drive
+                        ? <a className="ed-chip is-drive" href={video.drive.url} target="_blank" rel="noreferrer" title="El HTML usa esta copia de Drive"><Check /><span>En Drive</span></a>
+                        : drive.uploading.has(video.id)
+                          ? <span className="ed-chip is-busy"><Loader2 className="lp-spin" /><span>Subiendo a Drive…</span></span>
+                          : drive.status?.connected && (
+                            <button type="button" className="ed-chip" onClick={() => void uploadVideoToDrive(report.id, informe.id, video).catch((err) => toast.error(err?.message || 'No se pudo subir a Drive.'))}>
+                              <UploadCloud /><span>Subir a Drive</span>
+                            </button>
+                          )
+                    )}
                     {edit && <button type="button" className="ed-chip" onClick={() => remove(video)}><Trash2 /><span>Quitar</span></button>}
                   </div>
+                  {/drive\.google\.com/.test(player.url) && (
+                    <a className="inf-video-ext" href={player.url.replace(/\/preview$/, '/view')} target="_blank" rel="noreferrer">¿No se ve? Abrir en Google Drive ↗</a>
+                  )}
                   <Editable as="p" className="inf-video-note" multiline value={video.note || ''} placeholder="Qué mirar en este video (opcional)" onChange={(note) => patch(video.id, { note })} />
                 </figcaption>
               </figure>

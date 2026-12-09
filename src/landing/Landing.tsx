@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { Download, Eye, FolderOpen, ImagePlus, Loader2, Pencil, Plus, Trash2, Type, X } from 'lucide-react';
+import { Download, Eye, FolderOpen, ImagePlus, UploadCloud, Send, Loader2, Pencil, Plus, Trash2, Type, X } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   createScoutReport,
@@ -23,6 +23,9 @@ import { InformePage, Informes } from './Informe';
 import { Comparativa } from './Comparativa';
 import { Conclusion } from './Conclusion';
 import { Disclaimer } from './Disclaimer';
+import { DrivePanel } from './DrivePanel';
+import { PublishPanel } from './PublishPanel';
+import { refreshDriveStatus, useDrive } from '../utils/drive';
 import { SectionHead } from './SectionHead';
 import { FontPanel, fontVars, useFontLoader } from './FontPanel';
 import './landing.css';
@@ -136,6 +139,19 @@ function flagCodes(report: ScoutReport) {
   return [...codes];
 }
 
+/** Arma el HTML sin bajarlo (para publicar). */
+async function buildExportHtml(report: ScoutReport) {
+  await flushScoutReport(report.id);
+  const res = await fetch(`/api/ib-scout/export/${encodeURIComponent(report.id)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ flags: flagCodes(report) }),
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || 'No se pudo armar el HTML.');
+  const name = res.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] || 'informe.html';
+  return { name, html: await res.text() };
+}
+
 async function downloadHtml(report: ScoutReport) {
   await flushScoutReport(report.id);
   const res = await fetch(`/api/ib-scout/export/${encodeURIComponent(report.id)}`, {
@@ -166,6 +182,9 @@ function Toolbar({ reports, selected, onSelect, edit, onEdit }: {
   onEdit: (edit: boolean) => void;
 }) {
   const [fontsOpen, setFontsOpen] = useState(false);
+  const [driveOpen, setDriveOpen] = useState(false);
+  const [publishOpen, setPublishOpen] = useState(false);
+  const { status: driveStatus } = useDrive();
   const [exporting, setExporting] = useState(false);
   const exportHtml = async () => {
     if (!selected || exporting) return;
@@ -244,7 +263,7 @@ Cancelar: sumarlo como una copia aparte.`,
       {selected && <button type="button" onClick={remove} title="Borrar informe"><Trash2 /></button>}
       <span className="lp-toolbar-sep" />
       {selected && (
-        <button type="button" aria-pressed={fontsOpen} className={fontsOpen ? 'is-on' : undefined} onClick={() => setFontsOpen((open) => !open)} title="Cambiar las fuentes">
+        <button type="button" aria-pressed={fontsOpen} className={fontsOpen ? 'is-on' : undefined} onClick={() => { setFontsOpen((open) => !open); setDriveOpen(false); setPublishOpen(false); }} title="Cambiar las fuentes">
           <Type /><span>Fuentes</span>
         </button>
       )}
@@ -253,6 +272,16 @@ Cancelar: sumarlo como una copia aparte.`,
           {exporting ? <Loader2 className="lp-spin" /> : <Download />}<span>Descargar HTML</span>
         </button>
       )}
+      <button type="button" aria-pressed={driveOpen} className={driveOpen ? 'is-on' : undefined} onClick={() => { setDriveOpen((open) => !open); setFontsOpen(false); setPublishOpen(false); }} title="Google Drive: videos fuera del HTML">
+        <UploadCloud /><span>Drive</span>{driveStatus?.connected && <i className="lp-toolbar-dot" aria-label="conectado" />}
+      </button>
+      {selected && (
+        <button type="button" aria-pressed={publishOpen} className={publishOpen ? 'is-on' : undefined} onClick={() => { setPublishOpen((open) => !open); setDriveOpen(false); setFontsOpen(false); }} title="Publicar en el hub del dashboard y copiar el link">
+          <Send /><span>Publicar</span>
+        </button>
+      )}
+      {selected && publishOpen && <PublishPanel report={selected} buildHtml={buildExportHtml} onClose={() => setPublishOpen(false)} />}
+      {driveOpen && <DrivePanel report={selected} onClose={() => setDriveOpen(false)} />}
       {selected && fontsOpen && <FontPanel reportId={selected.id} fonts={selected.fonts} onClose={() => setFontsOpen(false)} />}
       <button type="button" className="is-primary" onClick={() => onEdit(false)} title="Ver como lo ve el club"><Eye /><span>Vista final</span></button>
     </div>
@@ -264,6 +293,18 @@ export function Landing() {
   const reports = getScoutReports();
   const [selectedId, setSelectedId] = useState<string | null>(() => localStorage.getItem(SELECTED_KEY));
   const [edit, setEdit] = useState(() => !isExportedView && localStorage.getItem(EDIT_KEY) !== '0');
+  // Vuelta de la página de Google: "?drive=ok" / "cancelado" / "error"
+  useEffect(() => {
+    if (isExportedView) return;
+    void refreshDriveStatus();
+    const result = new URLSearchParams(window.location.search).get('drive');
+    if (!result) return;
+    if (result === 'ok') toast.success('Google Drive conectado. Los videos nuevos se suben solos.');
+    else if (result === 'cancelado') toast('No se conectó Google Drive (cancelaste el permiso).');
+    else if (result === 'sin-permiso') toast.error('Falta el permiso de Drive: en la pantalla de Google marcá la casilla de Google Drive. Probá "Conectar" de nuevo.', { duration: 12000 });
+    else toast.error('No se pudo conectar Google Drive. Probá de nuevo.');
+    window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+  }, []);
   // "#informe/<id>" abre el informe completo de un jugador en lugar de la página del puesto
   const [hash, setHash] = useState(() => window.location.hash);
   useEffect(() => {

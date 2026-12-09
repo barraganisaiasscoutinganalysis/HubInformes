@@ -315,6 +315,8 @@ export interface InformeVideo {
   /** Archivo subido (/api/ib-scout/videos/...) o link de YouTube, Vimeo, Drive o un .mp4. */
   src: string;
   note?: string;
+  /** Copia en Google Drive: el HTML usa ese link en vez de meter el video adentro. */
+  drive?: { id: string; url: string };
 }
 
 export type PlayerEditField = 'name' | 'club' | 'photoUrl' | 'age' | 'nationality' | 'height' | 'foot' | 'marketValue' | 'contractUntil' | 'joinedClub' | 'agent';
@@ -397,6 +399,8 @@ export interface ScoutReport {
   conclusion?: { subtitle?: string; text: string; picks: { key: string; reason: string }[] };
   /** Aviso al pie sobre los videos y los créditos de sus autores. */
   disclaimer?: { text?: string; credits?: string[] };
+  /** Última publicación en el hub del dashboard (el link no cambia al volver a publicar). */
+  published?: { hubId: string; token: string; url: string; at: string; driveHtmlId?: string; driveHtmlUrl?: string };
   players: ScoutReportPlayer[];
   createdAt: string;
   updatedAt: string;
@@ -644,6 +648,11 @@ export function updateScoutConclusion(id: string, conclusion: NonNullable<ScoutR
 
 export function updateScoutDisclaimer(id: string, disclaimer: NonNullable<ScoutReport['disclaimer']>) {
   commit(reports.map((item) => (item.id === id ? { ...item, disclaimer, updatedAt: now() } : item)));
+  schedulePush(id);
+}
+
+export function updateScoutPublished(id: string, published: NonNullable<ScoutReport['published']>) {
+  commit(reports.map((item) => (item.id === id ? { ...item, published } : item)));
   schedulePush(id);
 }
 

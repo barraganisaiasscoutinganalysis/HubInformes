@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "flag-icons": "^7.6.0",
     "html-to-image": "1.11.13",
     "jspdf": "^4.2.1",

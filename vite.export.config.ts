@@ -10,9 +10,23 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 
 const stub = path.resolve(__dirname, 'src/utils/dashStub.ts');
 
+/** El HTML descargado no publica: sin cliente de Supabase ni datos del hub adentro. */
+const noHub = {
+  name: 'ibsg-no-hub',
+  enforce: 'pre' as const,
+  load(id: string) {
+    if (!/[\/]src[\/]utils[\/]hub\.ts$/.test(id)) return null;
+    return `export const HUB_URL = ''; export const hubConfigured = false; export const MAX_HUB_BYTES = 0;
+export const useHubSession = () => null; export const hubSignIn = async () => {}; export const hubSignOut = async () => {};
+export const VIEWER_URL = ''; export const hubLink = () => ''; export const publishToHub = async () => { throw new Error('No disponible'); };`;
+  },
+};
+
 export default defineConfig({
   root: __dirname,
-  plugins: [react(), tailwindcss(), viteSingleFile()],
+  plugins: [noHub, react(), tailwindcss(), viteSingleFile()],
+  // Sin .env: ninguna clave termina adentro del HTML
+  envDir: path.resolve(__dirname, 'export-template-env'),
   resolve: {
     alias: {
       '@dash/utils/footballLogos': stub,

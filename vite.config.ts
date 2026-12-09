@@ -4,13 +4,14 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { reportsApi } from './server/reportsApi';
+import { googleDriveApi } from './server/googleDrive';
 
 // Los escudos salen del mismo catálogo que usa el dashboard (Claude_Dash, al lado de esta carpeta)
 const DASHBOARD_DIR = path.resolve(__dirname, '../Claude_Dash');
 const DASHBOARD_URL = process.env.DASHBOARD_URL || 'http://localhost:5173';
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), reportsApi()],
+  plugins: [react(), tailwindcss(), reportsApi(), googleDriveApi()],
   resolve: {
     // Si el dashboard no está al lado (otra compu), los escudos usan un reemplazo vacío y la app igual anda
     alias: fs.existsSync(path.join(DASHBOARD_DIR, 'src'))
