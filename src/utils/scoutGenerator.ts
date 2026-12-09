@@ -1,0 +1,763 @@
+/**
+ * IBScoutGenerator: informes de scouting armados como landing (web) y como
+ * filminas de 1080×1350 para redes. Cada informe es un archivo JSON en
+ * data/ib-scout/ (a través del servidor local), así también se edita desde
+ * Claude Code. La app revisa los archivos cada pocos segundos y toma los cambios.
+ * Copia en localStorage por si el servidor no está.
+ */
+
+/** Individual: un solo jugador. Puesto: una búsqueda pedida (un contexto, varios candidatos). */
+export type ScoutReportKind = 'individual' | 'puesto';
+
+export const KIND_LABEL: Record<ScoutReportKind, string> = {
+  individual: 'Informe individual',
+  puesto: 'Búsqueda por puesto',
+};
+
+/** Una fila de la tarjeta de filtros: "Edad → Sub-27". */
+export interface ContextFilter {
+  id: string;
+  label: string;
+  value: string;
+  /** Pinta el valor en dorado, como "Sub-27" en las filminas. */
+  accent?: boolean;
+}
+
+export interface ContextNationality {
+  /** Código de flag-icons (ar, uy, gb-eng...). */
+  code: string;
+  name: string;
+}
+
+export interface ScoutContext {
+  /** Fecha que se muestra arriba a la derecha ("Diciembre 2026"). */
+  reportDate: string;
+  /** Portada. */
+  coverKicker: string;
+  coverHeadline: string;
+  focusKicker: string;
+  focusTitle: string;
+  /** Admite **negrita** para resaltar en dorado. */
+  coverSummary: string;
+  coverImage?: string;
+  /** Para quién es el informe (club, agente). */
+  client: string;
+  /** Tarjeta de filtros. */
+  filtersTitle: string;
+  filtersSubtitle: string;
+  filters: ContextFilter[];
+  leagues: string;
+  nationalities: ContextNationality[];
+  /** Texto bajo la tarjeta. Admite **negrita**. */
+  objective: string;
+  /** Lo que pide el club y lo que se busca en el jugador. */
+  requirements: string[];
+  virtues: string[];
+}
+
+/** Posiciones del mapa de cancha (siglas en español). */
+export const POSITIONS = {
+  POR: 'Arquero',
+  DFC: 'Defensor central',
+  LI: 'Lateral izquierdo',
+  LD: 'Lateral derecho',
+  CAI: 'Carrilero izquierdo',
+  CAD: 'Carrilero derecho',
+  MCD: 'Mediocentro defensivo',
+  MC: 'Mediocentro',
+  MCO: 'Mediapunta',
+  MI: 'Volante izquierdo',
+  MD: 'Volante derecho',
+  EI: 'Extremo izquierdo',
+  ED: 'Extremo derecho',
+  SD: 'Segundo delantero',
+  DC: 'Delantero centro',
+} as const;
+export type PositionCode = keyof typeof POSITIONS;
+export const POSITION_CODES = Object.keys(POSITIONS) as PositionCode[];
+
+export type Foot = '' | 'Derecho' | 'Izquierdo' | 'Ambidiestro';
+
+/** Una etapa de la trayectoria: un club (o una selección) en un período. */
+export interface CareerRow {
+  id: string;
+  club: string;
+  /** "2021–2023", "2024", "2025-26"... */
+  period: string;
+  loan?: boolean;
+  apps?: number | null;
+  goals?: number | null;
+  assists?: number | null;
+}
+
+export interface InjuryRow {
+  id: string;
+  type: string;
+  /** Fecha de la lesión, AAAA-MM-DD. */
+  date: string;
+  days?: number | null;
+  gamesMissed?: number | null;
+}
+
+export interface ScoutReportPlayer {
+  id: string;
+  name: string;
+  addedAt: string;
+  /** URL (/players/foto.png) o imagen embebida. */
+  photo?: string;
+  /** AAAA-MM-DD. La edad se calcula sola. */
+  birthDate: string;
+  nationalities: ContextNationality[];
+  club: string;
+  league: string;
+  position: PositionCode | '';
+  secondaryPositions: PositionCode[];
+  foot: Foot;
+  heightCm?: number | null;
+  weightKg?: number | null;
+  marketValue: string;
+  contractUntil: string;
+  agent: string;
+  career: CareerRow[];
+  /** Selección: juveniles y mayor. */
+  national: CareerRow[];
+  injuries: InjuryRow[];
+  sources?: { sofascore?: string; transfermarkt?: string };
+}
+
+export function defaultPlayer(name = ''): ScoutReportPlayer {
+  return {
+    id: newId('pl'),
+    name: name.trim() || 'Jugador nuevo',
+    addedAt: new Date().toISOString(),
+    birthDate: '',
+    nationalities: [],
+    club: '',
+    league: '',
+    position: '',
+    secondaryPositions: [],
+    foot: '',
+    heightCm: null,
+    weightKg: null,
+    marketValue: '',
+    contractUntil: '',
+    agent: '',
+    career: [],
+    national: [],
+    injuries: [],
+  };
+}
+
+/** Edad cumplida a hoy, o null si no hay fecha válida. */
+export function ageFrom(birthDate: string, today = new Date()): number | null {
+  const birth = new Date(`${birthDate}T00:00:00`);
+  if (!birthDate || Number.isNaN(birth.getTime())) return null;
+  let age = today.getFullYear() - birth.getFullYear();
+  const m = today.getMonth() - birth.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age -= 1;
+  return age;
+}
+
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+/** "2001-04-12" → "12/04/2001"; "2025-03" o "2025-03-10" → "mar 2025" con short. */
+export function formatDate(value: string, short = false): string {
+  const match = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(value || '');
+  if (!match) return value || '';
+  const [, y, m, d] = match;
+  if (short || !d) return `${MONTHS[Number(m) - 1]} ${y}`;
+  return `${d}/${m}/${y}`;
+}
+
+/** Días lesionado en los últimos `years` años (cuenta las lesiones que empezaron en ese período). */
+export function injuryDaysRecent(injuries: InjuryRow[], years = 3, today = new Date()): number {
+  const from = new Date(today);
+  from.setFullYear(from.getFullYear() - years);
+  return injuries.reduce((total, item) => {
+    const date = new Date(`${item.date.length === 7 ? `${item.date}-01` : item.date}T00:00:00`);
+    return !Number.isNaN(date.getTime()) && date >= from ? total + (Number(item.days) || 0) : total;
+  }, 0);
+}
+
+/** Scouting bruto: la tabla de una preselección del dashboard, tal como se veía al mandarla. */
+export interface BrutoColumn {
+  key: string;
+  label: string;
+  lowerIsBetter?: boolean;
+  /** Solo en las sacadas: en qué lugar estaba, para volver ahí. */
+  at?: number;
+}
+export interface BrutoCell {
+  /** Ya formateado ("70,9%", "6,79"). */
+  text: string;
+  /** Percentil cada 90' frente a su puesto en su liga (0-100), o null. */
+  percentile: number | null;
+}
+export interface BrutoRow {
+  key: string;
+  name: string;
+  /** Imagen embebida (data URL) para que el informe no dependa de ningún servidor. */
+  photo?: string;
+  /** "Central · 23 años · Argentina · €205 mil" */
+  meta: string;
+  /** Se cargan a mano en las tarjetas del neto. */
+  height?: string;
+  foot?: string;
+  /** Banderas de la tarjeta del neto. Sin cargar, salen de los países escritos en `meta`. */
+  nationalities?: ContextNationality[];
+  /** "San Telmo · Primera Nacional" (de las primeras versiones; ahora van separados). */
+  team: string;
+  club?: string;
+  league?: string;
+  /** Id del equipo en Sofascore (para su escudo). */
+  teamId?: number;
+  crest?: string;
+  minutes: number | null;
+  lowMinutes?: boolean;
+  score: number | null;
+  metrics: Record<string, BrutoCell>;
+  status: string;
+  statusLabel: string;
+  note?: string;
+  sofascoreId?: number;
+  tmUrl?: string;
+  /** Por qué no tiene números. */
+  missing?: string;
+}
+export interface BrutoTable {
+  /** Id de la preselección de origen. */
+  sourceId: string;
+  title: string;
+  caption: string;
+  scale: 'per90' | 'total';
+  columns: BrutoColumn[];
+  /** Columnas que se sacaron de la tabla (se pueden volver a mostrar). */
+  removed?: BrutoColumn[];
+  rows: BrutoRow[];
+  exportedAt: string;
+}
+
+/** Minutos y puntaje: columnas fijas que también se pueden sacar. */
+export const BRUTO_FIXED_COLUMNS: BrutoColumn[] = [
+  { key: '__minutes', label: 'Min' },
+  { key: '__score', label: 'Pts' },
+];
+
+export interface NetoPick {
+  key: string;
+  review: string;
+}
+
+/** Una cifra de la comparación con la liga (de la ficha del dashboard). */
+export interface SheetMetricStat {
+  playerValue: number | null;
+  leader: { name: string; team: string; value: number } | null;
+  average: number | null;
+  rank: number | null;
+  count: number;
+  percentile: number | null;
+}
+
+export type SheetComparisonMetric = { key: string; lowerIsBetter: boolean; isRate: boolean; total: SheetMetricStat | null; per90: SheetMetricStat | null };
+
+export interface SheetComparison {
+  tournamentId: number;
+  seasonId: number;
+  position: string;
+  sampleSize: number;
+  minMinutes: number;
+  playerFound: boolean;
+  competition: string;
+  season: string;
+  metrics: SheetComparisonMetric[];
+  /** Todas las métricas comparadas (fichas nuevas del dashboard); `metrics` son las que eligió la ficha. */
+  allMetrics?: SheetComparisonMetric[];
+  everyone?: unknown;
+}
+
+/** Datos de la "Ficha de scouting" que exporta el dashboard (el JSON que va dentro del HTML). */
+export interface PlayerSheet {
+  generatedAt: string;
+  player: {
+    name: string;
+    club: string;
+    photoUrl?: string;
+    age?: number | string;
+    nationality?: string;
+    position?: string;
+    role?: string;
+    height?: string;
+    weight?: string;
+    foot?: string;
+    marketValue?: string;
+    contractUntil?: string;
+    joinedClub?: string;
+    league?: string;
+    level?: string;
+    agent?: string;
+    tags?: string[];
+  };
+  summary: { label: string; value: string }[];
+  sofascoreStats: { tournamentId: number; competition: string; seasonId: number; season: string; team?: string; statistics: Record<string, any> }[];
+  sofascoreRatings: { date: string; rating: number; tournamentId: number }[];
+  leagueComparisons: SheetComparison[];
+  valuationHistory: { year: number; valueMillions: number; clubName: string }[];
+  careerClubs: { clubName: string; period: string; matches: number; goals: number; assists: number; minutes: number; yellowCards: number; redCards: number }[];
+  careerTitles: unknown[];
+  trajectory: { id: string; season: string; date: string; fromClub: string; toClub: string; fee: string; transferType: string; marketValue: string }[];
+  injuries: { type?: string; from?: string; until?: string; days?: number; games?: number; season?: string }[];
+}
+
+/** Informe completo de un jugador (sección 04). */
+export interface InformeVideo {
+  id: string;
+  title: string;
+  /** Archivo subido (/api/ib-scout/videos/...) o link de YouTube, Vimeo, Drive o un .mp4. */
+  src: string;
+  note?: string;
+}
+
+export type PlayerEditField = 'name' | 'club' | 'photoUrl' | 'age' | 'nationality' | 'height' | 'foot' | 'marketValue' | 'contractUntil' | 'joinedClub' | 'agent';
+
+/** Los datos del jugador como se muestran: los de la ficha con las correcciones a mano encima. */
+export const informePlayer = (informe: PlayerInforme): PlayerSheet['player'] => {
+  const edits = Object.fromEntries(Object.entries(informe.playerEdits || {}).filter(([, value]) => value != null && value !== ''));
+  return { ...informe.sheet.player, ...edits } as PlayerSheet['player'];
+};
+
+export interface PlayerInforme {
+  id: string;
+  /** Su fila en la tabla bruta, si está: de ahí salen la reseña del neto y la bandera. */
+  key?: string;
+  sheet: PlayerSheet;
+  /** Escudo del club actual (data URL), del catálogo del dashboard. */
+  crest?: string;
+  crestChecked?: boolean;
+  heatmap?: string;
+  heatmapTitle?: string;
+  /** Métricas elegidas para cada bloque de la sección 03; si falta, van las de siempre. */
+  tiles?: { defense?: string[]; ball?: string[] };
+  /**
+   * Datos del jugador corregidos a mano. Pisan a los de la ficha y se conservan cuando
+   * la ficha se actualiza; si un campo se borra, vuelve el dato de la ficha.
+   */
+  playerEdits?: Partial<Record<PlayerEditField, string>>;
+  /** Métricas de la sección Comparativa, en orden; si falta, las que trajo la ficha. */
+  comparisonKeys?: string[];
+  /** Lo que dicen las etiquetas de la cabecera (si falta, el rol y la posición de la ficha). */
+  roleLabel?: string;
+  positionLabel?: string;
+  /** Escudos de los clubes de su carrera, por nombre ('' = no está en el catálogo). */
+  clubCrests?: Record<string, string>;
+  videos?: InformeVideo[];
+  /** Lo que escribe el scout al final del informe. */
+  observation: string;
+  createdAt: string;
+}
+
+/** 'comparison': sección Comparativa · 'tiles': bloques de Juego (defensivo y con la pelota). */
+export type MetricPresetScope = 'comparison' | 'tiles';
+export interface MetricPreset { id: string; name: string; keys: string[] }
+
+export type FontRole = 'title' | 'subtitle' | 'number' | 'name' | 'label' | 'body';
+/** Cómo se ve un tipo de texto de la landing (lo que falta toma el valor por defecto). */
+export interface FontStyleSetting {
+  family?: string;
+  weight?: number;
+  italic?: boolean;
+  /** Tamaño en % del original (100 = sin cambios). */
+  size?: number;
+  /** Espaciado entre letras, en centésimas de em. */
+  track?: number;
+  upper?: boolean;
+}
+export type FontSettings = Partial<Record<FontRole, FontStyleSetting>>;
+
+export interface ScoutReport {
+  id: string;
+  name: string;
+  kind: ScoutReportKind;
+  context: ScoutContext;
+  bruto?: BrutoTable;
+  /** Scouting neto: jugadores elegidos de la tabla bruta (por `key`), en orden, con su reseña. */
+  neto?: NetoPick[];
+  informes?: PlayerInforme[];
+  /** Fuentes elegidas en el panel "Fuentes" de la barra de edición. */
+  fonts?: FontSettings;
+  /** Selecciones de métricas guardadas con nombre, para aplicarlas a cualquier jugador. */
+  metricPresets?: Partial<Record<MetricPresetScope, MetricPreset[]>>;
+  players: ScoutReportPlayer[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+const STORAGE_KEY = 'ib_scout_generator_v1';
+
+export const newId = (prefix: string) => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+
+export function defaultContext(kind: ScoutReportKind): ScoutContext {
+  const today = new Date();
+  const month = today.toLocaleDateString('es-AR', { month: 'long' });
+  return {
+    reportDate: `${month.charAt(0).toUpperCase()}${month.slice(1)} ${today.getFullYear()}`,
+    coverKicker: 'Perfil para',
+    coverHeadline: 'Liga AUF Uruguay',
+    focusKicker: 'En el foco',
+    focusTitle: kind === 'individual' ? 'Nombre del jugador' : 'Lateral izquierdo',
+    coverSummary: kind === 'individual'
+      ? 'Informe de scouting **individual**'
+      : 'Laterales izquierdos **SUB-27** para ojear basado en métricas',
+    client: '',
+    filtersTitle: 'Filtros',
+    filtersSubtitle: '¿Qué es lo que estoy buscando?',
+    filters: [
+      { id: newId('f'), label: 'Posición/Rol', value: 'Lateral izquierdo' },
+      { id: newId('f'), label: 'Edad', value: 'Sub-27', accent: true },
+      { id: newId('f'), label: 'Minutos en cancha', value: "Mínimo 900'" },
+      { id: newId('f'), label: 'Valor sugerido', value: 'Máximo 900k USD' },
+    ],
+    leagues: 'Argentina (1ª y 2ª) · Uruguay (1ª y 2ª)',
+    nationalities: [
+      { code: 'ar', name: 'Argentina' },
+      { code: 'uy', name: 'Uruguay' },
+    ],
+    objective: 'El objetivo es encontrar un jugador que encaje en el **FÚTBOL URUGUAYO** priorizando nacionalidad para no ocupar cupo, precio y edad',
+    requirements: ['Perfil zurdo natural', 'Recorrido para sostener los 90 minutos'],
+    virtues: ['Profundidad y centro', 'Buen pie en salida', 'Duelos defensivos'],
+  };
+}
+
+const isReport = (item: any): item is ScoutReport =>
+  Boolean(item?.id) && typeof item.name === 'string' && Boolean(item.context) && Array.isArray(item.players);
+
+/** Completa campos que no existían cuando se guardó el informe. */
+const normalize = (item: ScoutReport): ScoutReport => ({
+  ...item,
+  context: { ...defaultContext(item.kind), ...item.context },
+  players: item.players.map((player) => ({ ...defaultPlayer(player.name), ...player })),
+});
+
+const readLocal = (): ScoutReport[] => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    return Array.isArray(parsed) ? parsed.filter(isReport).map(normalize) : [];
+  } catch {
+    return [];
+  }
+};
+
+/** En el HTML exportado el informe viene adentro del archivo y no hay servidor: todo es de solo lectura. */
+const EMBEDDED: ScoutReport | undefined = typeof window !== 'undefined' ? (window as any).__IBSG_EXPORT__ : undefined;
+export const isExportedView = Boolean(EMBEDDED);
+
+let reports: ScoutReport[] = EMBEDDED ? [normalize(EMBEDDED)] : readLocal();
+let version = 0;
+const listeners = new Set<() => void>();
+/** Informes tocados en la app que todavía no se escribieron en su archivo. */
+const dirty = new Set<string>();
+/** Informes borrados en la app: no se vuelven a subir aunque sigan en el servidor un instante. */
+const removed = new Set<string>();
+
+function commit(next: ScoutReport[]) {
+  reports = next;
+  version += 1;
+  if (isExportedView) { listeners.forEach((listener) => listener()); return; }
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {}
+  listeners.forEach((listener) => listener());
+}
+
+let pollTimer: ReturnType<typeof setInterval> | null = null;
+
+export const subscribeScoutReports = (listener: () => void) => {
+  listeners.add(listener);
+  if (isExportedView) return () => { listeners.delete(listener); };
+  void syncFromFiles();
+  if (!pollTimer) {
+    pollTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') void syncFromFiles();
+    }, 2500);
+  }
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0 && pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+  };
+};
+export const getScoutReportsVersion = () => version;
+export const getScoutReports = () => reports;
+
+// Los campos se escriben letra por letra: se guarda el archivo un rato después del último cambio
+const pushTimers = new Map<string, ReturnType<typeof setTimeout>>();
+function schedulePush(id: string) {
+  if (isExportedView) return;
+  dirty.add(id);
+  const old = pushTimers.get(id);
+  if (old) clearTimeout(old);
+  pushTimers.set(id, setTimeout(() => {
+    pushTimers.delete(id);
+    void pushReport(id);
+  }, 600));
+}
+
+/** Guarda ya lo que falte escribir del informe (antes de exportarlo). */
+export async function flushScoutReport(id: string) {
+  const timer = pushTimers.get(id);
+  if (timer) { clearTimeout(timer); pushTimers.delete(id); }
+  if (dirty.has(id) || timer) await pushReport(id);
+}
+
+async function pushReport(id: string) {
+  const report = reports.find((item) => item.id === id);
+  if (!report) return;
+  try {
+    const res = await fetch(`/api/ib-scout/reports/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(report),
+    });
+    if (res.ok && !pushTimers.has(id)) dirty.delete(id);
+  } catch (err) {
+    console.warn('IBScoutGenerator: no se pudo guardar el archivo del informe.', err);
+  }
+}
+
+let syncing = false;
+
+/** Trae los archivos y se queda con la versión más nueva de cada informe. */
+export async function syncFromFiles(): Promise<void> {
+  if (syncing) return;
+  syncing = true;
+  try {
+    const res = await fetch('/api/ib-scout/reports');
+    if (!res.ok) return;
+    const data = await res.json();
+    const remote: ScoutReport[] = Array.isArray(data?.reports) ? data.reports.filter(isReport).map(normalize) : [];
+    let changed = false;
+    const next: ScoutReport[] = [];
+    for (const item of remote) {
+      if (removed.has(item.id)) continue;
+      const local = reports.find((other) => other.id === item.id);
+      if (local && (dirty.has(item.id) || Date.parse(local.updatedAt) >= Date.parse(item.updatedAt))) {
+        next.push(local);
+      } else {
+        next.push(item);
+        if (!local || JSON.stringify(local) !== JSON.stringify(item)) changed = true;
+      }
+    }
+    // Lo que solo está en la app (creado sin servidor, o de antes) se escribe a su archivo
+    for (const local of reports) {
+      if (!remote.some((item) => item.id === local.id)) {
+        next.push(local);
+        void pushReport(local.id);
+      }
+    }
+    // Conserva el orden de creación
+    next.sort((x, y) => Date.parse(x.createdAt) - Date.parse(y.createdAt));
+    if (changed || next.length !== reports.length) commit(next);
+  } catch {
+    // Sin servidor: sigue con la copia local
+  } finally {
+    syncing = false;
+  }
+}
+
+const now = () => new Date().toISOString();
+
+export function createScoutReport(data: { name: string; kind: ScoutReportKind }): ScoutReport {
+  const created: ScoutReport = {
+    id: newId('ibsg'),
+    name: data.name.trim() || KIND_LABEL[data.kind],
+    kind: data.kind,
+    context: defaultContext(data.kind),
+    players: [],
+    createdAt: now(),
+    updatedAt: now(),
+  };
+  commit([...reports, created]);
+  schedulePush(created.id);
+  return created;
+}
+
+export function updateScoutReport(id: string, data: Partial<Pick<ScoutReport, 'name' | 'kind'>>) {
+  commit(reports.map((item) => (item.id === id ? { ...item, ...data, updatedAt: now() } : item)));
+  schedulePush(id);
+}
+
+export function updateScoutContext(id: string, change: Partial<ScoutContext>) {
+  commit(reports.map((item) => (item.id === id
+    ? { ...item, context: { ...item.context, ...change }, updatedAt: now() }
+    : item)));
+  schedulePush(id);
+}
+
+function updatePlayers(id: string, change: (players: ScoutReportPlayer[]) => ScoutReportPlayer[]) {
+  commit(reports.map((item) => (item.id === id ? { ...item, players: change(item.players), updatedAt: now() } : item)));
+  schedulePush(id);
+}
+
+export function setScoutBruto(id: string, bruto: BrutoTable | undefined) {
+  commit(reports.map((item) => (item.id === id ? { ...item, bruto, updatedAt: now() } : item)));
+  schedulePush(id);
+}
+
+export function updateScoutFonts(id: string, change: (fonts: FontSettings) => FontSettings) {
+  commit(reports.map((item) => (item.id === id ? { ...item, fonts: change(item.fonts || {}), updatedAt: now() } : item)));
+  schedulePush(id);
+}
+
+export function updateScoutPresets(id: string, scope: MetricPresetScope, change: (list: MetricPreset[]) => MetricPreset[]) {
+  commit(reports.map((item) => (item.id === id
+    ? { ...item, metricPresets: { ...item.metricPresets, [scope]: change(item.metricPresets?.[scope] || []) }, updatedAt: now() }
+    : item)));
+  schedulePush(id);
+}
+
+export function updateScoutNeto(id: string, change: (neto: NetoPick[]) => NetoPick[]) {
+  commit(reports.map((item) => (item.id === id ? { ...item, neto: change(item.neto || []), updatedAt: now() } : item)));
+  schedulePush(id);
+}
+
+export function updateScoutInforme(id: string, informeId: string, change: Partial<PlayerInforme>) {
+  commit(reports.map((item) => (item.id === id
+    ? { ...item, informes: (item.informes || []).map((inf) => (inf.id === informeId ? { ...inf, ...change } : inf)), updatedAt: now() }
+    : item)));
+  schedulePush(id);
+}
+
+const plainName = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+/**
+ * Lee la ficha HTML que exporta el dashboard: los datos del jugador vienen adentro,
+ * en <script id="sheet-data">. Devuelve null si el archivo no es una ficha.
+ */
+export function parseSheetHtml(html: string): PlayerSheet | null {
+  const match = html.match(/<script[^>]*id=["'](?:player-)?sheet-data["'][^>]*>([\s\S]*?)<\/script>/i);
+  if (!match) return null;
+  try {
+    const data = JSON.parse(match[1]);
+    if (!data?.player?.name || typeof data.player.name !== 'string') return null;
+    return data as PlayerSheet;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Crea el informe de un jugador desde su ficha, o la actualiza si ya tiene informe
+ * (se conservan mapa de calor, videos, métricas elegidas, etiquetas y feedback).
+ */
+export function upsertScoutInformeFromSheet(reportId: string, sheet: PlayerSheet): { id: string; updated: boolean } | null {
+  const report = reports.find((item) => item.id === reportId);
+  if (!report) return null;
+  const name = plainName(sheet.player.name);
+  const list = report.informes || [];
+  const existing = list.find((inf) => plainName(inf.sheet.player.name) === name);
+  if (existing) {
+    // Si cambió de club, el escudo se vuelve a buscar
+    const clubChanged = existing.sheet.player.club !== sheet.player.club;
+    updateScoutInforme(reportId, existing.id, { sheet, ...(clubChanged ? { crest: undefined, crestChecked: false } : {}) });
+    return { id: existing.id, updated: true };
+  }
+  const row = report.bruto?.rows.find((r) => plainName(r.name) === name)
+    || report.bruto?.rows.find((r) => { const n = plainName(r.name); return n.includes(name) || name.includes(n); });
+  const slug = name.replace(/ /g, '_').slice(0, 30) || 'jugador';
+  let id = `inf_${slug}`;
+  while (list.some((inf) => inf.id === id)) id = `inf_${slug}_${Math.random().toString(36).slice(2, 6)}`;
+  const informe: PlayerInforme = {
+    id,
+    key: row?.key,
+    sheet,
+    heatmapTitle: 'Mapa de calor de la temporada',
+    observation: '',
+    createdAt: now(),
+  };
+  commit(reports.map((item) => (item.id === reportId ? { ...item, informes: [...list, informe], updatedAt: now() } : item)));
+  schedulePush(reportId);
+  return { id, updated: false };
+}
+
+export function removeScoutInforme(id: string, informeId: string) {
+  commit(reports.map((item) => (item.id === id ? { ...item, informes: (item.informes || []).filter((inf) => inf.id !== informeId), updatedAt: now() } : item)));
+  schedulePush(id);
+}
+
+export function updateScoutBruto(id: string, change: (bruto: BrutoTable) => BrutoTable) {
+  const report = reports.find((item) => item.id === id);
+  if (report?.bruto) setScoutBruto(id, change(report.bruto));
+}
+
+export function addScoutPlayer(reportId: string, name: string): ScoutReportPlayer {
+  const player = defaultPlayer(name);
+  updatePlayers(reportId, (players) => [...players, player]);
+  return player;
+}
+
+export function updateScoutPlayer(reportId: string, playerId: string, change: Partial<ScoutReportPlayer>) {
+  updatePlayers(reportId, (players) => players.map((player) => (player.id === playerId ? { ...player, ...change } : player)));
+}
+
+export function removeScoutPlayer(reportId: string, playerId: string) {
+  updatePlayers(reportId, (players) => players.filter((player) => player.id !== playerId));
+}
+
+export function moveScoutPlayer(reportId: string, playerId: string, delta: number) {
+  updatePlayers(reportId, (players) => {
+    const index = players.findIndex((player) => player.id === playerId);
+    const target = index + delta;
+    if (index < 0 || target < 0 || target >= players.length) return players;
+    const next = [...players];
+    [next[index], next[target]] = [next[target], next[index]];
+    return next;
+  });
+}
+
+export function deleteScoutReport(id: string) {
+  removed.add(id);
+  dirty.delete(id);
+  commit(reports.filter((item) => item.id !== id));
+  void fetch(`/api/ib-scout/reports/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
+}
+
+/**
+ * Vuelve a cargar un informe sacado de un HTML descargado.
+ * "replace" pisa el que tiene el mismo id; "copy" lo suma como uno nuevo.
+ */
+export function restoreScoutReport(source: ScoutReport, mode: 'replace' | 'copy'): ScoutReport {
+  const restored: ScoutReport = normalize({
+    ...source,
+    ...(mode === 'copy' ? { id: newId('ibsg'), name: `${source.name} (restaurado)`, createdAt: now() } : {}),
+    updatedAt: now(),
+  });
+  removed.delete(restored.id);
+  commit([...reports.filter((item) => item.id !== restored.id), restored]);
+  schedulePush(restored.id);
+  return restored;
+}
+
+export function duplicateScoutReport(id: string): ScoutReport | null {
+  const source = reports.find((item) => item.id === id);
+  if (!source) return null;
+  const copy: ScoutReport = {
+    ...structuredClone(source),
+    id: newId('ibsg'),
+    name: `${source.name} (copia)`,
+    createdAt: now(),
+    updatedAt: now(),
+  };
+  commit([...reports, copy]);
+  schedulePush(copy.id);
+  return copy;
+}
+
+/** "texto con **negrita**" → partes para pintar. */
+export function splitBold(text: string): { text: string; bold: boolean }[] {
+  return text.split(/(\*\*[^*]+\*\*)/g).filter(Boolean).map((part) => (
+    part.startsWith('**') && part.endsWith('**')
+      ? { text: part.slice(2, -2), bold: true }
+      : { text: part, bold: false }
+  ));
+}

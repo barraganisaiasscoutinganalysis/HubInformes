@@ -1,0 +1,345 @@
+/* ==========================================================================
+   Lavado de cara al estilo de las filminas "Match Wrapped":
+   Tactic Sans, títulos en negra itálica, kickers con letras separadas,
+   tarjetas con borde dorado que brilla abajo y fondo con halo verde y ámbar.
+   Va después de landing.css y solo pisa lo visual.
+   ========================================================================== */
+
+
+/* ---------- Base ---------- */
+.lp {
+  --lp-surface: #121815;
+  --lp-card: rgba(18, 24, 21, 0.9);
+  --lp-accent-light: #fcd581;
+  --lp-green: #3ddc84;
+  --mw-border: rgba(249, 189, 64, 0.24);
+  --mw-border-hot: rgba(249, 189, 64, 0.62);
+  --mw-track: 0.24em;
+
+  position: relative;
+  isolation: isolate;
+  background: #0b0f0d;
+}
+
+/* Fondo de las filminas Match Wrapped, fijo detrás de todo (cada pantalla se ve como una filmina):
+   halo verde arriba al centro, ámbar oliva en la esquina de arriba a la derecha,
+   franja cálida abajo que se enciende en las esquinas, y un grano muy suave. */
+.lp::before, .lp::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.lp::before {
+  background:
+    radial-gradient(46% 40% at 44% 2%, rgba(48, 128, 72, 0.72), transparent 72%),
+    radial-gradient(34% 32% at 64% 0%, rgba(74, 122, 58, 0.5), transparent 75%),
+    radial-gradient(30% 38% at 102% 4%, rgba(150, 118, 46, 0.6), transparent 74%),
+    radial-gradient(22% 18% at 6% -6%, rgba(40, 70, 50, 0.35), transparent 75%),
+    radial-gradient(34% 26% at -4% 104%, rgba(150, 118, 52, 0.62), transparent 72%),
+    radial-gradient(34% 26% at 104% 104%, rgba(140, 112, 48, 0.55), transparent 72%),
+    radial-gradient(70% 20% at 50% 108%, rgba(110, 92, 48, 0.5), transparent 74%),
+    linear-gradient(180deg, transparent 72%, rgba(70, 60, 34, 0.28) 100%),
+    #0b0f0d;
+}
+.lp::after {
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* Sin foto de portada, el velo de la portada no tapa el halo */
+.lp-hero:not(:has(.lp-hero-photo)) .lp-hero-veil { display: none; }
+.lp b { font-weight: 700; }
+
+/* Tarjeta Match Wrapped: borde dorado tenue que se enciende abajo */
+.lp-card, .lp-neto-card, .lp-table-wrap, .inf-card, .inf-tile, .inf-comp, .inf-data-item,
+.inf-heat, .inf-video, .inf-list-card, .inf-kpis > div {
+  border: 1px solid var(--mw-border) !important;
+  border-bottom-color: var(--mw-border-hot) !important;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, transparent 45%),
+    linear-gradient(180deg, rgba(20, 27, 23, 0.94) 0%, rgba(12, 17, 14, 0.96) 100%);
+  box-shadow: inset 0 -30px 44px -34px rgba(249, 189, 64, 0.42), 0 16px 34px -24px rgba(0, 0, 0, 0.7);
+}
+.lp-card.is-gold { border-color: var(--mw-border-hot) !important; }
+.inf-kpis > div { box-shadow: inset 0 -24px 34px -30px rgba(249, 189, 64, 0.35); }
+
+/* ---------- Tipografía de títulos ---------- */
+.lp-section-num {
+  font-size: 30px; font-weight: 800; font-style: italic; color: var(--lp-accent);
+}
+.lp-section-title {
+  font-size: clamp(46px, 6vw, 82px); font-weight: 800; font-style: italic; letter-spacing: -0.01em; line-height: 0.92;
+}
+.lp-section-sub, .lp-kicker, .inf-kicker, .inf-card-kicker, .lp-footer {
+  font-weight: 500; text-transform: uppercase; letter-spacing: var(--mw-track);
+}
+.lp-section-sub { font-size: 15px; color: var(--lp-muted); margin-top: 16px; }
+.lp-section-head { position: relative; }
+
+.lp-card-title, .inf-card-head h3, .inf-block-head h3, .inf-sub {
+  font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: 0.01em;
+}
+.inf-card-head h3 { font-size: 22px; }
+.inf-block-head h3 { font-size: 26px; }
+.inf-block-line { background: linear-gradient(90deg, rgba(249, 189, 64, 0.45), transparent); }
+
+/* Números de ranking: dorados, negra itálica */
+.lp-list-num, .lp-neto-num, .inf-timeline-season, .lp-table td:first-child {
+  font-weight: 800; font-style: italic; color: var(--lp-accent);
+}
+.lp-neto-num { font-size: 56px; }
+
+/* ---------- Encabezado y portada ---------- */
+.lp-header { background: rgba(11, 15, 13, 0.5); border-bottom-color: rgba(249, 189, 64, 0.14); }
+.lp-nav a { font-weight: 600; letter-spacing: 0.2em; }
+.lp-hero-top .k, .lp-hero-client { letter-spacing: var(--mw-track); text-transform: uppercase; }
+.lp-hero-focus .k { font-weight: 500; font-style: italic; letter-spacing: 0.02em; }
+.lp-hero-focus .h { font-weight: 900; font-style: italic; letter-spacing: -0.01em; line-height: 0.9; color: var(--lp-accent); }
+.lp-hero-focus .s { font-weight: 500; }
+.lp-cta { font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* ---------- Scouting bruto ---------- */
+.lp-table th { font-weight: 600; letter-spacing: 0.18em; font-size: 11.5px; }
+.lp-table td { font-weight: 500; }
+.lp-hero { gap: clamp(36px, 6vh, 64px); }
+.lp-who-line strong { font-size: 20px; }
+.lp-who-line strong, .lp-who-text b, .lp-who b { font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; }
+
+/* ---------- Scouting neto ---------- */
+.lp-neto-card { border-top-width: 1px !important; }
+.lp-neto-name { font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; }
+.lp-neto-label { letter-spacing: 0.2em; }
+.lp-neto-value { font-weight: 900; font-style: italic; }
+
+/* ---------- Informe ---------- */
+.inf-kicker { font-size: 14px; letter-spacing: 0.32em; }
+.inf-hero h1 { font-weight: 900; font-style: italic; letter-spacing: -0.015em; line-height: 0.88; }
+.inf-hero h1 .inf-h1-last { display: block; color: var(--lp-accent); }
+.inf-hero-main { border-bottom: 0; position: relative; }
+.inf-hero-main::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+  background: linear-gradient(90deg, rgba(249, 189, 64, 0.5), rgba(249, 189, 64, 0.08) 60%, transparent);
+}
+.inf-photo { border-width: 1px; border-color: var(--mw-border-hot); border-radius: 16px; }
+.inf-club { font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; font-size: 17px; }
+.inf-chips span { font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; font-size: 12.5px; border-radius: 6px; }
+
+.inf-data-item span, .inf-kpis span, .inf-picker-title, .inf-comp-nums span, .inf-club-nums span, .inf-comp-rating span,
+.inf-heat figcaption {
+  font-weight: 600; letter-spacing: 0.2em;
+}
+.inf-data-item b { font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; font-size: 21px; }
+
+/* Valores grandes: ultra itálica, como los números de las filminas */
+.inf-tile-value b, .inf-kpis b, .inf-comp-rating b, .lp-block-value[data-big], .inf-comp-nums b, .inf-club-nums b {
+  font-weight: 900; font-style: italic; letter-spacing: -0.01em;
+}
+.inf-tile-value b { font-size: 46px; }
+.inf-kpis b { font-size: 38px; }
+.inf-comp-rating b { font-size: 36px; }
+
+.inf-tile-label { font-weight: 700; font-size: 15px; letter-spacing: 0.02em; color: var(--lp-text); }
+.inf-tile-foot, .inf-tile-leader { letter-spacing: 0.04em; }
+.inf-tile { border-radius: 14px; }
+.inf-tile[data-tier] { background:
+    linear-gradient(180deg, color-mix(in srgb, var(--tier) 7%, transparent) 0%, transparent 50%),
+    linear-gradient(180deg, rgba(20, 27, 23, 0.94) 0%, rgba(12, 17, 14, 0.96) 100%); }
+
+/* Percentil como las cajitas de rating de la filmina: llena (élite), con borde (buena) o neutra */
+.inf-tile-rank {
+  border-radius: 6px; padding: 3px 9px; font-weight: 800; font-style: italic; font-size: 14px;
+  background: #161d19; color: var(--lp-text); border: 1px solid #2a352f;
+}
+.inf-tile[data-tier='elite'] .inf-tile-rank { background: var(--lp-green); border-color: var(--lp-green); color: #07110b; }
+.inf-tile[data-tier='good'] .inf-tile-rank { background: transparent; border-color: var(--lp-green); color: var(--lp-green); }
+.inf-tile[data-tier='average'] .inf-tile-rank { border-color: rgba(245, 180, 67, 0.6); color: var(--tier-average); background: transparent; }
+.inf-tile[data-tier='low'] .inf-tile-rank { border-color: rgba(255, 107, 94, 0.55); color: var(--tier-low); background: transparent; }
+.inf-tile-acc, .inf-move-meta span { border-radius: 6px; }
+
+.inf-comp-title b, .inf-club-name b, .inf-move, .inf-list-text b, .inf-video-title {
+  font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em;
+}
+.inf-comp-title span, .inf-club-name span { letter-spacing: 0.12em; text-transform: uppercase; font-size: 11.5px; }
+
+/* Pestañas y botoneras */
+.inf-tabs { background: rgba(11, 15, 13, 0.62); border-bottom-color: rgba(249, 189, 64, 0.16); }
+.inf-tabs button, .inf-toggle button {
+  font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; font-size: 12.5px; border-radius: 6px;
+}
+.inf-toggle { border-radius: 8px; border-color: var(--mw-border); }
+.inf-toggle.is-wide { border-radius: 10px; }
+
+.inf-legend { text-transform: uppercase; letter-spacing: 0.18em; font-size: 11.5px; }
+.inf-quote { border-top: 1px solid var(--mw-border) !important; }
+.inf-quote .inf-card-head h3 { color: var(--lp-accent); }
+.inf-text { font-weight: 500; }
+
+/* Pie: como el de las filminas */
+.lp-footer { font-size: 13px; border-top-color: rgba(249, 189, 64, 0.16); }
+
+/* ---------- Celular (iPhone y similares) ---------- */
+.lp { overflow-x: clip; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.lp .lp-section-title, .lp .inf-hero h1 { overflow-wrap: break-word; }
+.inf-video-loading { width: 100%; height: 100%; background: #0e1311; }
+@media (max-width: 900px) {
+  .lp-section-head { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .lp .lp-section-title { font-size: calc(min(46px, 9.4vw) * var(--f-title-size, 1)); }
+  .inf-data { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .inf-data-item { padding: 14px; }
+  .lp .inf-data-item b { font-size: 15px; letter-spacing: 0; overflow-wrap: break-word; }
+  .inf-club-row { row-gap: 10px; }
+  .inf-club-main { flex: 1 1 calc(100% - 60px); min-width: 0; }
+  .inf-club-nums { flex: 1 1 100%; justify-content: start; }
+  .inf-block-head { flex-wrap: wrap; row-gap: 10px; }
+  .inf-block-head .ed-chip { flex: none; }
+}
+.lp .inf-timeline { gap: 22px; }
+.lp .inf-timeline li { display: grid; grid-template-columns: 74px minmax(0, 1fr); column-gap: 30px; align-items: start; }
+.lp .inf-timeline-season {
+  width: auto; font-size: calc(19px * var(--f-number-size, 1)); line-height: 30px;
+  letter-spacing: 0; white-space: nowrap; text-align: right;
+}
+.lp .inf-timeline-body { padding-left: 0; }
+/* Punto y línea en el canal entre la temporada y los clubes, a la altura del escudo */
+.lp .inf-timeline li::after { left: 84px; top: 11px; }
+.lp .inf-timeline li::before { left: 88px; top: 20px; bottom: -32px; background: rgba(249, 189, 64, 0.25); }
+@media (max-width: 560px) {
+  .inf-club-nums { grid-template-columns: repeat(5, auto); gap: 4px 18px; }
+  .inf-move { flex-wrap: wrap; }
+}
+.lp .inf-club-nums { grid-template-columns: repeat(5, minmax(40px, auto)); column-gap: 14px; }
+.lp .inf-move { flex-wrap: wrap; row-gap: 6px; }
+
+/* Explicación del percentil (sección Comparativa) */
+.inf-pguide {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 32px; align-items: center;
+  margin-bottom: 22px; padding: 20px 24px; border-radius: 16px;
+  border: 1px solid rgba(249, 189, 64, 0.22); background: rgba(249, 189, 64, 0.05);
+}
+.inf-pguide-text b { display: block; font-size: 16px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--lp-accent); }
+.inf-pguide-text p { margin: 8px 0 0; font-size: 15px; line-height: 1.55; color: var(--lp-muted); }
+.inf-pguide-text strong { color: var(--lp-text); font-weight: 700; }
+.inf-pguide-scale { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.inf-pguide-scale li { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: var(--lp-text); white-space: nowrap; }
+.inf-pguide-scale i { width: 26px; height: 8px; border-radius: 999px; background: var(--tier); }
+@media (max-width: 720px) {
+  .inf-pguide { grid-template-columns: minmax(0, 1fr); }
+  .inf-pguide-scale { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.inf-card-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+.inf-card > .inf-picker { margin: 4px 0 18px; }
+
+/* Presets de métricas (dentro de los selectores) */
+.inf-presets { padding-bottom: 14px; border-bottom: 1px solid rgba(249, 189, 64, 0.18); }
+.inf-presets .inf-picker-title { display: flex; align-items: center; gap: 6px; }
+.inf-presets .inf-picker-title svg { width: 13px; height: 13px; color: var(--lp-accent); }
+.inf-presets-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.inf-presets-empty { font-size: 13px; color: var(--lp-muted); }
+.inf-preset { display: inline-flex; align-items: center; border: 1px solid rgba(249, 189, 64, 0.45); border-radius: 999px; background: rgba(249, 189, 64, 0.08); overflow: hidden; }
+.inf-preset button { border: 0; background: none; color: var(--lp-text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.inf-preset > button:first-child { display: inline-flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; }
+.inf-preset em { font-style: normal; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: var(--lp-muted); }
+.inf-preset-x { display: inline-flex; padding: 6px 10px 6px 4px; color: var(--lp-muted) !important; }
+.inf-preset-x:hover { color: #f87171 !important; }
+.inf-preset-x svg { width: 13px; height: 13px; }
+.inf-preset.is-on { background: var(--lp-accent); border-color: var(--lp-accent); }
+.inf-preset.is-on button, .inf-preset.is-on .inf-preset-x { color: var(--lp-canvas) !important; }
+.inf-preset.is-on em { background: rgba(0, 0, 0, 0.15); color: var(--lp-canvas); }
+.inf-preset-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.inf-preset-form input { min-width: 220px; padding: 7px 12px; border: 1px solid var(--lp-border); border-radius: 999px; background: var(--lp-card); color: var(--lp-text); font: inherit; font-size: 13.5px; }
+.inf-preset-form input:focus { outline: none; border-color: var(--lp-accent); }
+
+/* Escudos editables y buscador de escudos */
+.inf-crest-edit { display: inline-flex; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 8px; position: relative; flex: none; }
+.inf-crest-edit::after { content: ''; position: absolute; inset: -4px; border: 1.5px dashed transparent; border-radius: 10px; transition: border-color .15s; }
+.inf-crest-edit:hover::after, .inf-crest-edit:focus-visible::after { border-color: var(--lp-accent); }
+.inf-club .inf-crest-edit .inf-crest { width: 34px; height: 34px; }
+.inf-crestpick-backdrop { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px; background: rgba(5, 8, 6, 0.72); backdrop-filter: blur(4px); }
+.inf-crestpick {
+  width: min(640px, 100%); max-height: min(82vh, 760px); display: flex; flex-direction: column; gap: 14px;
+  padding: 22px; border-radius: 18px; border: 1px solid rgba(249, 189, 64, 0.35);
+  background: #0d120f; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.9);
+}
+.inf-crestpick-head { display: flex; align-items: center; gap: 14px; }
+.inf-crestpick-head .inf-crest { width: 44px; height: 44px; }
+.inf-crestpick-head span { display: block; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--lp-muted); }
+.inf-crestpick-head b { font-size: 19px; text-transform: uppercase; color: var(--lp-text); }
+.inf-crestpick-close { margin-left: auto; display: inline-flex; padding: 8px; border: 0; border-radius: 999px; background: rgba(255,255,255,0.06); color: var(--lp-muted); cursor: pointer; }
+.inf-crestpick-close:hover { color: var(--lp-text); }
+.inf-crestpick-close svg { width: 18px; height: 18px; }
+.inf-crestpick-search { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--lp-border); border-radius: 12px; background: var(--lp-card); }
+.inf-crestpick-search:focus-within { border-color: var(--lp-accent); }
+.inf-crestpick-search svg { width: 18px; height: 18px; color: var(--lp-muted); }
+.inf-crestpick-search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--lp-text); font: inherit; font-size: 15px; outline: none; }
+.inf-crestpick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; overflow-y: auto; padding: 2px; min-height: 160px; }
+.inf-crestpick-grid.is-busy { opacity: .5; pointer-events: none; }
+.inf-crestpick-grid button {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px 10px;
+  border: 1px solid var(--lp-border); border-radius: 12px; background: var(--lp-card); color: var(--lp-text); font: inherit; cursor: pointer; text-align: center;
+}
+.inf-crestpick-grid button:hover { border-color: var(--lp-accent); background: rgba(249, 189, 64, 0.07); }
+.inf-crestpick-grid img { width: 56px; height: 56px; object-fit: contain; }
+.inf-crestpick-grid b { font-size: 12.5px; line-height: 1.25; font-weight: 700; }
+.inf-crestpick-grid span { font-size: 11px; color: var(--lp-muted); }
+.inf-crestpick-msg { grid-column: 1 / -1; margin: 30px 0; text-align: center; font-size: 14px; color: var(--lp-muted); }
+.inf-crestpick-foot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+
+/* Datos del jugador editados a mano */
+.inf-data-item.is-edited { position: relative; }
+.inf-data-item.is-edited::after {
+  content: 'Editado'; position: absolute; top: 10px; right: 12px;
+  font-size: 9.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--lp-accent); opacity: .8;
+}
+.inf-photo-edit { position: relative; display: block; flex: none; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 18px; }
+.inf-photo-edit .inf-photo.is-empty { display: block; background: #1a201d; }
+.inf-photo-tag {
+  position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+  background: rgba(11, 15, 13, 0.82); color: var(--lp-text); font-size: 12px; font-weight: 600; white-space: nowrap;
+  opacity: 0; transition: opacity .15s;
+}
+.inf-photo-tag svg { width: 14px; height: 14px; color: var(--lp-accent); }
+.inf-photo-edit:hover .inf-photo-tag, .inf-photo-edit:focus-visible .inf-photo-tag { opacity: 1; }
+.inf-photo-reset { align-self: flex-end; }
+/* Mientras se escribe se ve el texto tal cual (si no, el navegador guarda las mayúsculas del estilo) */
+.lp .ed.is-editing, .lp .is-editing.ed { text-transform: none !important; }
+
+/* Varias nacionalidades: cada una con su bandera, en renglones prolijos */
+.inf-nats { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.inf-nat { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.inf-data-item b .inf-nats { flex: 1; }
+/* Lo que va dentro del valor (texto editable, nacionalidades) no toma el estilo de la etiqueta */
+.lp .inf-data-item b span {
+  font-family: inherit; font-size: inherit; font-weight: inherit; font-style: inherit;
+  letter-spacing: inherit; text-transform: inherit; color: inherit; margin: 0;
+}
+.lp .inf-data-item b .inf-nats { display: flex; }
+.lp .inf-data-item b .inf-nat { display: inline-flex; }
+.lp .inf-data-item b .fi { display: inline-block; }
+
+/* Tarjetas de la lista de Informes: foto entera (cuadrada) y liga */
+.lp .inf-list { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.lp .inf-list-card { align-items: stretch; gap: 20px; padding: 18px; }
+.lp .inf-list-photo {
+  width: 116px; height: 116px; align-self: center; border-radius: 16px; object-fit: cover; object-position: center top;
+  background: linear-gradient(180deg, #1d2420, #121714); box-shadow: 0 0 0 1.5px rgba(249, 189, 64, 0.55);
+}
+.lp .inf-list-text { gap: 6px; justify-content: center; }
+.lp .inf-list-text b { font-size: 20px; line-height: 1.05; }
+.lp .inf-list-text > span { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1.3; color: var(--lp-muted); }
+.lp .inf-list-meta .fi { width: 20px; height: 15px; border-radius: 2px; flex: none; }
+.lp .inf-list-club img, .lp .inf-list-club svg, .lp .inf-list-league svg { width: 18px; height: 18px; flex: none; object-fit: contain; }
+.lp .inf-list-club svg, .lp .inf-list-league svg { color: var(--lp-accent); opacity: .8; }
+.lp .inf-list-club > span, .lp .inf-list-league > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp .inf-list-text > .inf-list-go { margin-top: 4px; gap: 6px; font-size: 13.5px; font-weight: 700; color: var(--lp-accent); }
+.lp .inf-list-go svg { width: 15px; height: 15px; transition: transform .15s; }
+.lp .inf-list-card:hover .inf-list-go svg { transform: translateX(3px); }
+@media (max-width: 420px) { .lp .inf-list { grid-template-columns: minmax(0, 1fr); } .lp .inf-list-photo { width: 92px; height: 92px; } }
+/* La foto se ve entera, con su propia proporción (retrato o apaisada) */
+.lp img.inf-list-photo { width: auto; height: 136px; max-width: 150px; object-fit: contain; }
+.lp span.inf-list-photo { width: 104px; height: 136px; }
+@media (max-width: 420px) { .lp img.inf-list-photo { height: 112px; max-width: 120px; } }

@@ -1,0 +1,11 @@
+node_modules
+dist
+export-template
+data/videos/_export
+
+# Videos de los informes: pesan cientos de MB (GitHub no acepta archivos de más de 100 MB).
+# El respaldo de los videos es el HTML descargado (los lleva adentro) o una copia de esta carpeta.
+data/videos
+
+# Configuración local de Claude Code
+.claude/settings.local.json

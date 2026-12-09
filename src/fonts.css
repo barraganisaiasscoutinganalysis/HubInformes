@@ -1,0 +1,20 @@
+/* ==========================================================================
+   SCOUTING STUDIO — TIPOGRAFÍA
+   Geist (paquete npm "geist", licencia SIL OFL) en toda la interfaz: una fuente
+   variable, pesos 100 a 900, servida desde /public/fonts.
+   ========================================================================== */
+
+@font-face {
+  font-family: 'Geist';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/geist-variable.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Geist';
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/geist-variable-italic.woff2') format('woff2');
+}

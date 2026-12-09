@@ -1,0 +1,344 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   SCOUTING STUDIO — FOUNDATION
+   Dirección de arte: "Prime Time".
+   Transmisión deportiva premium: noche de estadio, superficies con relieve,
+   acento cian con brillo, sombras profundas y movimiento con intención.
+   La piel de componentes vive en visual-system.css.
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* --- Superficies: noche de estadio ------------------------------------ */
+  --bg-canvas: #0b0c0e;
+  --bg-canvas-deep: #0b0c0e;
+  --bg-surface: #121315;
+  --bg-card: #1c1e21;
+  --bg-card-hover: #25282c;
+  --bg-raised: #25282c;
+  --bg-inset: #121315;
+  --bg-overlay: rgba(11, 12, 14, 0.78);
+  --bg-hover: rgba(199, 203, 209, 0.07);
+  --bg-selected: rgba(184, 138, 45, 0.14);
+
+  /* --- Bordes ------------------------------------------------------------ */
+  --border-subtle: #25282c;
+  --border-medium: #32363b;
+  --border-hover: #4a4f56;
+  --border-strong: #4a4f56;
+  --border-accent: rgba(184, 138, 45, 0.5);
+
+  /* --- Texto ------------------------------------------------------------- */
+  --text-primary: #f2f3f5;
+  --text-secondary: #c7cbd1;
+  --text-small: #b0b5bc;
+  --text-muted: #92979f;
+  --text-faint: #7a8088;
+  --text-inverse: #0b0c0e;
+
+  /* --- Acento: cian de transmisión --------------------------------------- */
+  --accent-primary: #b88a2d;
+  --accent-secondary: #d4a94a;
+  --accent-soft: #e7c96e;
+  --accent-deep: #7a5e1a;
+  --accent-foreground: #0b0c0e;
+  --accent-border: rgba(184, 138, 45, 0.38);
+  --accent-border-strong: rgba(184, 138, 45, 0.6);
+  --accent-glow: transparent;
+  --accent-subtle: rgba(184, 138, 45, 0.09);
+  --accent-wash: rgba(184, 138, 45, 0.14);
+
+  /* --- Estados semánticos ------------------------------------------------ */
+  --color-success: #3fd39b;
+  --color-success-soft: #8ff0c8;
+  --color-success-hover: #57dfab;
+  --color-success-tint: rgba(63, 211, 155, 0.11);
+
+  --color-info: #8fa3c7;
+  --color-info-soft: #c0cde3;
+  --color-info-hover: #a3b5d4;
+  --color-info-tint: rgba(143, 163, 199, 0.11);
+
+  --color-danger: #ff6b5e;
+  --color-danger-soft: #ffa69e;
+  --color-danger-hover: #ff8379;
+  --color-danger-tint: rgba(255, 107, 94, 0.11);
+
+  --color-caution: #f2b34a;
+  --color-caution-soft: #f7cf86;
+  --color-caution-hover: #f5c063;
+  --color-caution-tint: rgba(242, 179, 74, 0.11);
+
+  /* --- Datos / visualizaciones ------------------------------------------ */
+  --chart-1: #b88a2d;
+  --chart-2: #e7c96e;
+  --chart-3: #7a5e1a;
+  --chart-4: #c7cbd1;
+  --chart-5: #4a4f56;
+  --chart-grid: rgba(255, 255, 255, 0.07);
+  --chart-axis: #92979f;
+  --chart-tooltip-bg: #25282c;
+
+  /* --- Atmósfera y gradientes ------------------------------------------- */
+  --noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --gradient-canvas:
+    #0b0c0e;
+  --gradient-hero: linear-gradient(#1c1e21, #1c1e21);
+  --gradient-panel: none;
+  --gradient-accent: linear-gradient(#b88a2d, #b88a2d);
+  --gradient-accent-hover: linear-gradient(#d4a94a, #d4a94a);
+  --gradient-sidebar: linear-gradient(#121315, #121315);
+  --gradient-topbar: linear-gradient(#121315, #121315);
+
+  /* --- Geometría --------------------------------------------------------- */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 22px;
+  --radius-pill: 999px;
+
+  /* --- Espaciado / controles (escala de 4) ------------------------------ */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --control-sm: 30px;
+  --control-md: 38px;
+  --control-lg: 46px;
+
+  /* --- Profundidad ------------------------------------------------------- */
+  --shadow-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 26px 50px -34px rgba(0, 0, 0, 0.95);
+  --shadow-card-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 34px 64px -32px rgba(0, 0, 0, 1);
+  --shadow-pill: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-key: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-float:
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 40px 90px -30px rgba(0, 0, 0, 0.95);
+  --shadow-accent: none;
+
+  /* --- Tipografía -------------------------------------------------------- */
+  --font-sans: 'Geist', Arial, sans-serif;
+  --font-display: 'Geist', Arial, sans-serif;
+  --font-number: 'Geist', Arial, sans-serif;
+  --font-data: 'Geist', Arial, sans-serif;
+
+  --text-page: clamp(2rem, 1.6rem + 1.2vw, 2.75rem);
+  --text-hero: clamp(2.75rem, 1.9rem + 3vw, 4.875rem);
+  --text-section: 1.75rem;
+  --text-card-title: 1rem;
+  --text-body: 0.875rem;
+  --text-label: 0.6875rem;
+  --text-micro: 0.6875rem;
+  --text-metric: clamp(2rem, 1.7rem + 0.9vw, 2.625rem);
+  --leading-tight: 0.95;
+  --leading-title: 1.1;
+  --leading-body: 1.5;
+  --tracking-display: 0.01em;
+  --tracking-title: 0.01em;
+  --tracking-label: 0.12em;
+  --tracking-data: 0;
+
+  /* --- Movimiento: con intención ---------------------------------------- */
+  --motion-fast: 160ms;
+  --motion-base: 250ms;
+  --motion-slow: 450ms;
+  --motion-reveal: 700ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+  /* --- Alias de compatibilidad ------------------------------------------ */
+  --text-main: var(--text-primary);
+  --accent-btn-text: var(--accent-foreground);
+  --accent-gradient: var(--gradient-accent);
+}
+
+/* ==========================================================================
+   MODO CLARO — gris neutro frío, tinta grafito, cian profundo.
+   No es un dark invertido: mismo sistema, contraste recalibrado.
+   ========================================================================== */
+html.light {
+  color-scheme: light;
+
+  --bg-canvas: #f3f4f6;
+  --bg-canvas-deep: #e9ebee;
+  --bg-surface: #f8f9fa;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f4f6f8;
+  --bg-raised: #ffffff;
+  --bg-inset: #eef0f3;
+  --bg-overlay: rgba(17, 20, 25, 0.36);
+  --bg-hover: rgba(17, 20, 25, 0.045);
+  --bg-selected: rgba(122, 94, 26, 0.08);
+
+  --border-subtle: rgba(17, 20, 25, 0.1);
+  --border-medium: rgba(17, 20, 25, 0.16);
+  --border-hover: rgba(17, 20, 25, 0.24);
+  --border-strong: rgba(17, 20, 25, 0.32);
+  --border-accent: rgba(122, 94, 26, 0.34);
+
+  --text-primary: #111418;
+  --text-secondary: #2e343c;
+  --text-small: #464d57;
+  --text-muted: #5f6672;
+  --text-faint: #8a919c;
+  --text-inverse: #ffffff;
+
+  --accent-primary: #7a5e1a;
+  --accent-secondary: #664e15;
+  --accent-soft: #544011;
+  --accent-foreground: #ffffff;
+  --accent-border: rgba(122, 94, 26, 0.34);
+  --accent-border-strong: rgba(122, 94, 26, 0.56);
+  --accent-glow: transparent;
+  --accent-deep: #7a5e1a;
+  --accent-subtle: rgba(122, 94, 26, 0.07);
+  --accent-wash: rgba(122, 94, 26, 0.1);
+
+  --color-success: #1e7f5c;
+  --color-success-soft: #17664a;
+  --color-success-hover: #196c4e;
+  --color-success-tint: rgba(30, 127, 92, 0.09);
+
+  --color-info: #3e5b8f;
+  --color-info-soft: #324a75;
+  --color-info-hover: #36507e;
+  --color-info-tint: rgba(62, 91, 143, 0.09);
+
+  --color-danger: #b23e36;
+  --color-danger-soft: #92322b;
+  --color-danger-hover: #9a352e;
+  --color-danger-tint: rgba(178, 62, 54, 0.09);
+
+  --color-caution: #8f6410;
+  --color-caution-soft: #74510c;
+  --color-caution-hover: #7a560d;
+  --color-caution-tint: rgba(143, 100, 16, 0.09);
+
+  --chart-1: #7a5e1a;
+  --chart-2: #b88a2d;
+  --chart-3: #1e7f5c;
+  --chart-4: #8f6410;
+  --chart-5: #6b7280;
+  --chart-grid: rgba(17, 20, 25, 0.1);
+  --chart-axis: #5f6672;
+  --chart-tooltip-bg: #ffffff;
+
+  --gradient-canvas: linear-gradient(180deg, #f3f4f6 0%, #f1f2f4 100%);
+  --gradient-hero: linear-gradient(180deg, #ffffff 0%, #fbfbfc 100%);
+  --gradient-panel: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 42%);
+  --gradient-accent: linear-gradient(#7a5e1a, #7a5e1a);
+  --gradient-accent-hover: linear-gradient(#664e15, #664e15);
+  --noise: none;
+  --gradient-sidebar: linear-gradient(180deg, #f8f9fa 0%, #f8f9fa 100%);
+  --gradient-topbar: linear-gradient(#f8f9fa, #f8f9fa);
+
+  --shadow-card: 0 1px 2px rgba(17, 20, 25, 0.04);
+  --shadow-card-hover: 0 1px 2px rgba(17, 20, 25, 0.05), 0 10px 24px -18px rgba(17, 20, 25, 0.3);
+  --shadow-pill: none;
+  --shadow-key: inset 0 1px 1px rgba(17, 20, 25, 0.06);
+  --shadow-float:
+    0 0 0 1px rgba(17, 20, 25, 0.08),
+    0 24px 60px -28px rgba(17, 20, 25, 0.35);
+  --shadow-accent: none;
+}
+
+/* ==========================================================================
+   BASE
+   ========================================================================== */
+html,
+body {
+  background-color: var(--bg-canvas);
+}
+
+body {
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-variant-numeric: proportional-nums;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-title);
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+::selection {
+  color: var(--accent-foreground);
+  background: color-mix(in srgb, var(--accent-primary) 70%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent-primary) 78%, transparent);
+  outline-offset: 2px;
+}
+
+.font-number,
+.font-mono,
+[class*="font-number"] {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "zero" 0;
+}
+
+/* Puerta de fuentes: titulares y cifras aparecen ya compuestos. */
+html.fonts-pending .app-shell h1,
+html.fonts-pending .app-shell h2,
+html.fonts-pending .app-shell .metric-value,
+html.fonts-pending .app-shell .hero-title {
+  opacity: 0;
+}
+html.fonts-ready .app-shell h1,
+html.fonts-ready .app-shell h2,
+html.fonts-ready .app-shell .metric-value,
+html.fonts-ready .app-shell .hero-title {
+  opacity: 1;
+  transition: opacity var(--motion-reveal) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.fonts-ready .app-shell h1,
+  html.fonts-ready .app-shell h2,
+  html.fonts-ready .app-shell .metric-value,
+  html.fonts-ready .app-shell .hero-title {
+    transition: none;
+  }
+}
+
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-muted) 30%, transparent);
+  border: 2px solid transparent;
+  border-radius: var(--radius-pill);
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--text-muted) 52%, transparent);
+  background-clip: padding-box;
+}

@@ -1,0 +1,143 @@
+/* ==========================================================================
+   Fuentes de la landing por tipo de texto. Los valores salen del panel
+   "Fuentes" de la barra de edición (se guardan en el informe) como variables
+   --f-<tipo>-family / weight / style / size / track / case.
+   ========================================================================== */
+
+/* Saira va en el proyecto (no de Google Fonts): así también queda adentro del HTML descargado */
+@font-face { font-family: 'Saira'; src: url('/fonts/saira/Saira-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Saira'; src: url('/fonts/saira/Saira-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Saira'; src: url('/fonts/saira/Saira-Medium.ttf') format('truetype'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Saira'; src: url('/fonts/saira/Saira-MediumItalic.ttf') format('truetype'); font-weight: 500; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Saira'; src: url('/fonts/saira/Saira-SemiBold.ttf') format('truetype'); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Saira'; src: url('/fonts/saira/Saira-SemiBoldItalic.ttf') format('truetype'); font-weight: 600; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Saira'; src: url('/fonts/saira/Saira-Bold.ttf') format('truetype'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Saira'; src: url('/fonts/saira/Saira-BoldItalic.ttf') format('truetype'); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Saira'; src: url('/fonts/saira/Saira-ExtraBold.ttf') format('truetype'); font-weight: 800; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Saira'; src: url('/fonts/saira/Saira-ExtraBoldItalic.ttf') format('truetype'); font-weight: 800; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Saira'; src: url('/fonts/saira/Saira-Black.ttf') format('truetype'); font-weight: 900; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Saira'; src: url('/fonts/saira/Saira-BlackItalic.ttf') format('truetype'); font-weight: 900; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Tactic Sans'; src: url('/fonts/tactic/TacticSans-Reg.otf') format('opentype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Tactic Sans'; src: url('/fonts/tactic/TacticSans-RegIt.otf') format('opentype'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Tactic Sans'; src: url('/fonts/tactic/TacticSans-Med.otf') format('opentype'); font-weight: 500 600; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Tactic Sans'; src: url('/fonts/tactic/TacticSans-MedIt.otf') format('opentype'); font-weight: 500 600; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Tactic Sans'; src: url('/fonts/tactic/TacticSans-Bld.otf') format('opentype'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Tactic Sans'; src: url('/fonts/tactic/TacticSans-BldIt.otf') format('opentype'); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Tactic Sans'; src: url('/fonts/tactic/TacticSans-Blk.otf') format('opentype'); font-weight: 800; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Tactic Sans'; src: url('/fonts/tactic/TacticSans-BlkIt.otf') format('opentype'); font-weight: 800; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Tactic Sans'; src: url('/fonts/tactic/TacticSans-Ult.otf') format('opentype'); font-weight: 900; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Tactic Sans'; src: url('/fonts/tactic/TacticSans-UltIt.otf') format('opentype'); font-weight: 900; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Tactic Sans Expanded'; src: url('/fonts/tactic/TacticSansExd-Reg.otf') format('opentype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Tactic Sans Expanded'; src: url('/fonts/tactic/TacticSansExd-RegIt.otf') format('opentype'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Tactic Sans Expanded'; src: url('/fonts/tactic/TacticSansExd-Med.otf') format('opentype'); font-weight: 500 600; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Tactic Sans Expanded'; src: url('/fonts/tactic/TacticSansExd-MedIt.otf') format('opentype'); font-weight: 500 600; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Tactic Sans Expanded'; src: url('/fonts/tactic/TacticSansExd-Bld.otf') format('opentype'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Tactic Sans Expanded'; src: url('/fonts/tactic/TacticSansExd-BldIt.otf') format('opentype'); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Tactic Sans Expanded'; src: url('/fonts/tactic/TacticSansExd-Blk.otf') format('opentype'); font-weight: 800; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Tactic Sans Expanded'; src: url('/fonts/tactic/TacticSansExd-BlkIt.otf') format('opentype'); font-weight: 800; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Tactic Sans Expanded'; src: url('/fonts/tactic/TacticSansExd-Ult.otf') format('opentype'); font-weight: 900; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Tactic Sans Expanded'; src: url('/fonts/tactic/TacticSansExd-UltIt.otf') format('opentype'); font-weight: 900; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Tactic Sans Extra Expanded'; src: url('/fonts/tactic/TacticSansExtExd-Reg.otf') format('opentype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Tactic Sans Extra Expanded'; src: url('/fonts/tactic/TacticSansExtExd-RegIt.otf') format('opentype'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Tactic Sans Extra Expanded'; src: url('/fonts/tactic/TacticSansExtExd-Med.otf') format('opentype'); font-weight: 500 600; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Tactic Sans Extra Expanded'; src: url('/fonts/tactic/TacticSansExtExd-MedIt.otf') format('opentype'); font-weight: 500 600; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Tactic Sans Extra Expanded'; src: url('/fonts/tactic/TacticSansExtExd-Bld.otf') format('opentype'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Tactic Sans Extra Expanded'; src: url('/fonts/tactic/TacticSansExtExd-BldIt.otf') format('opentype'); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Tactic Sans Extra Expanded'; src: url('/fonts/tactic/TacticSansExtExd-Blk.otf') format('opentype'); font-weight: 800; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Tactic Sans Extra Expanded'; src: url('/fonts/tactic/TacticSansExtExd-BlkIt.otf') format('opentype'); font-weight: 800; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Tactic Sans Extra Expanded'; src: url('/fonts/tactic/TacticSansExtExd-Ult.otf') format('opentype'); font-weight: 900; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Tactic Sans Extra Expanded'; src: url('/fonts/tactic/TacticSansExtExd-UltIt.otf') format('opentype'); font-weight: 900; font-style: italic; font-display: swap; }
+
+.lp {
+  font-family: var(--f-body-family); font-weight: var(--f-body-weight); font-style: var(--f-body-style);
+  letter-spacing: var(--f-body-track); text-transform: var(--f-body-case);
+}
+.lp { font-size: calc(18px * var(--f-body-size)); }
+.inf-text { font-size: calc(18.5px * var(--f-body-size)); }
+.lp-objective p { font-size: clamp(calc(21px * var(--f-body-size)), calc(2.3vw * var(--f-body-size)), calc(28px * var(--f-body-size))); }
+.lp-block-value { font-size: calc(20px * var(--f-body-size)); }
+
+.lp-section-title, .lp-hero-focus .h, .lp-hero-top .h, .inf-hero h1, .lp-cta {
+  font-family: var(--f-title-family); font-weight: var(--f-title-weight); font-style: var(--f-title-style);
+  letter-spacing: var(--f-title-track); text-transform: var(--f-title-case);
+}
+.lp-section-title { font-size: clamp(calc(46px * var(--f-title-size)), calc(6vw * var(--f-title-size)), calc(82px * var(--f-title-size))); }
+.lp-hero-focus .h { font-size: clamp(calc(40px * var(--f-title-size)), calc(6.2vw * var(--f-title-size)), calc(88px * var(--f-title-size))); }
+.inf-hero h1 { font-size: clamp(calc(44px * var(--f-title-size)), calc(7vw * var(--f-title-size)), calc(92px * var(--f-title-size))); }
+.lp-cta { font-size: calc(19px * var(--f-title-size)); }
+
+.lp-card-title, .inf-card-head h3, .inf-block-head h3, .inf-sub {
+  font-family: var(--f-subtitle-family); font-weight: var(--f-subtitle-weight); font-style: var(--f-subtitle-style);
+  letter-spacing: var(--f-subtitle-track); text-transform: var(--f-subtitle-case);
+}
+.lp-card-title { font-size: calc(30px * var(--f-subtitle-size)); }
+.inf-card-head h3 { font-size: calc(22px * var(--f-subtitle-size)); }
+.inf-block-head h3 { font-size: calc(26px * var(--f-subtitle-size)); }
+.inf-sub { font-size: calc(20px * var(--f-subtitle-size)); }
+
+.lp-section-num, .lp-list-num, .lp-neto-num, .inf-timeline-season, .lp-table td:first-child, .lp-table td.c-rank b, .lp-table td.c-metric b, .lp-score, .lp-neto-value, .lp-neto-min, .inf-tile-value b, .inf-kpis b, .inf-comp-rating b, .inf-comp-nums b, .inf-club-nums b, .inf-tile-rank {
+  font-family: var(--f-number-family); font-weight: var(--f-number-weight); font-style: var(--f-number-style);
+  letter-spacing: var(--f-number-track); text-transform: var(--f-number-case);
+}
+.lp-section-num { font-size: calc(30px * var(--f-number-size)); }
+.lp-list-num { font-size: calc(19px * var(--f-number-size)); }
+.lp-neto-num { font-size: calc(56px * var(--f-number-size)); }
+.lp-table td.c-rank b { font-size: calc(22px * var(--f-number-size)); }
+.lp-table td.c-metric b { font-size: calc(18px * var(--f-number-size)); }
+.lp-score { font-size: calc(19px * var(--f-number-size)); }
+.lp-neto-value { font-size: calc(18px * var(--f-number-size)); }
+.lp-neto-min { font-size: calc(18px * var(--f-number-size)); }
+.inf-tile-value b { font-size: calc(46px * var(--f-number-size)); }
+.inf-kpis b { font-size: calc(38px * var(--f-number-size)); }
+.inf-comp-rating b { font-size: calc(36px * var(--f-number-size)); }
+.inf-comp-nums b { font-size: calc(19px * var(--f-number-size)); }
+.inf-club-nums b { font-size: calc(17px * var(--f-number-size)); }
+.inf-tile-rank { font-size: calc(14px * var(--f-number-size)); }
+
+.lp-who-line strong, .lp-neto-name, .lp-neto-price, .lp-row dd, .inf-club, .inf-chips span, .inf-data-item b, .inf-tile-label, .inf-comp-title b, .inf-club-name b, .inf-move, .inf-list-text b, .inf-video-title {
+  font-family: var(--f-name-family); font-weight: var(--f-name-weight); font-style: var(--f-name-style);
+  letter-spacing: var(--f-name-track); text-transform: var(--f-name-case);
+}
+.lp-who-line strong { font-size: calc(20px * var(--f-name-size)); }
+.lp-neto-name { font-size: calc(28px * var(--f-name-size)); }
+.lp-neto-price { font-size: calc(16px * var(--f-name-size)); }
+.lp-row dd { font-size: calc(22px * var(--f-name-size)); }
+.inf-club { font-size: calc(17px * var(--f-name-size)); }
+.inf-chips span { font-size: calc(12.5px * var(--f-name-size)); }
+.inf-data-item b { font-size: calc(21px * var(--f-name-size)); }
+.inf-tile-label { font-size: calc(15px * var(--f-name-size)); }
+.inf-comp-title b { font-size: calc(16px * var(--f-name-size)); }
+.inf-club-name b { font-size: calc(17px * var(--f-name-size)); }
+.inf-move { font-size: calc(16px * var(--f-name-size)); }
+.inf-list-text b { font-size: calc(21px * var(--f-name-size)); }
+.inf-video-title { font-size: calc(18px * var(--f-name-size)); }
+
+.lp-section-sub, .lp-kicker, .inf-kicker, .inf-card-kicker, .lp-footer, .lp-nav a, .lp-hero-client, .lp-date, .lp-table th, .lp-neto-label, .inf-data-item span, .inf-kpis span, .inf-comp-nums span, .inf-club-nums span, .inf-comp-rating span, .inf-heat figcaption, .inf-tabs button, .inf-toggle button, .inf-legend, .inf-comp-title span, .inf-club-name span {
+  font-family: var(--f-label-family); font-weight: var(--f-label-weight); font-style: var(--f-label-style);
+  letter-spacing: var(--f-label-track); text-transform: var(--f-label-case);
+}
+.lp-section-sub { font-size: calc(15px * var(--f-label-size)); }
+.lp-kicker { font-size: calc(14px * var(--f-label-size)); }
+.inf-kicker { font-size: calc(14px * var(--f-label-size)); }
+.inf-card-kicker { font-size: calc(13px * var(--f-label-size)); }
+.lp-footer { font-size: calc(13px * var(--f-label-size)); }
+.lp-nav a { font-size: calc(14px * var(--f-label-size)); }
+.lp-hero-client { font-size: calc(15px * var(--f-label-size)); }
+.lp-date { font-size: calc(15px * var(--f-label-size)); }
+.lp-table th { font-size: calc(11.5px * var(--f-label-size)); }
+.lp-table th.c-metric { font-size: calc(11px * var(--f-label-size)); }
+.lp-neto-label { font-size: calc(12px * var(--f-label-size)); }
+.inf-data-item span { font-size: calc(12px * var(--f-label-size)); }
+.inf-kpis span { font-size: calc(11.5px * var(--f-label-size)); }
+.inf-comp-nums span { font-size: calc(10.5px * var(--f-label-size)); }
+.inf-club-nums span { font-size: calc(10.5px * var(--f-label-size)); }
+.inf-comp-rating span { font-size: calc(10.5px * var(--f-label-size)); }
+.inf-heat figcaption { font-size: calc(14px * var(--f-label-size)); }
+.inf-tabs button { font-size: calc(12.5px * var(--f-label-size)); }
+.inf-toggle button { font-size: calc(12.5px * var(--f-label-size)); }
+.inf-legend { font-size: calc(11.5px * var(--f-label-size)); }
+.inf-comp-title span { font-size: calc(11.5px * var(--f-label-size)); }
+.inf-club-name span { font-size: calc(11.5px * var(--f-label-size)); }
+
+/* Texto chico dentro de los nombres (p. ej. "menos es mejor") no se fuerza a mayúsculas */
+.inf-tile-hint { text-transform: none; }
