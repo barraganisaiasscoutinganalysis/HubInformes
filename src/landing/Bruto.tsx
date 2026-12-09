@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Download, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import { ChevronDown, Download, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { BrutoColumn, BrutoRow, BrutoTable, ScoutReport } from '../utils/scoutGenerator';
 import { BRUTO_FIXED_COLUMNS, setScoutBruto, updateScoutBruto, updateScoutNeto } from '../utils/scoutGenerator';
@@ -133,6 +133,70 @@ function TeamLine({ row, onChange }: { row: BrutoRow; onChange: (change: Partial
   );
 }
 
+/**
+ * Solo en el celular: la tabla pasa a ser una lista de jugadores. Al tocar uno se abren
+ * sus estadísticas hacia abajo (de a un jugador por vez). En la compu se sigue viendo la tabla.
+ */
+function PhoneList({ table, inNeto, showMinutes, showScore }: { table: BrutoTable; inNeto: Set<string>; showMinutes: boolean; showScore: boolean }) {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <ol className="lp-bruto-phone">
+      {table.rows.map((row, index) => {
+        const isOpen = open === row.key;
+        const club = clubOf(row);
+        const league = leagueOf(row);
+        const panelId = `bruto-phone-${index}`;
+        return (
+          <li key={row.key} className={`${inNeto.has(row.key) ? 'is-neto' : ''}${isOpen ? ' is-open' : ''}`}>
+            <button type="button" className="lp-bp-head" aria-expanded={isOpen} aria-controls={panelId} onClick={() => setOpen(isOpen ? null : row.key)}>
+              <b className="lp-bp-rank">{index + 1}</b>
+              {row.photo ? <img className="lp-photo" src={row.photo} alt="" /> : <span className="lp-photo is-empty" />}
+              <span className="lp-bp-who">
+                <strong>{row.name}</strong>
+                {row.meta && <span className="lp-bp-meta">{row.meta}</span>}
+                {(club || league) && (
+                  <span className="lp-bp-team">
+                    {row.crest && <img src={row.crest} alt="" />}
+                    <span>{[club, league].filter(Boolean).join(' · ')}</span>
+                  </span>
+                )}
+              </span>
+              <ChevronDown className="lp-bp-chevron" aria-hidden />
+            </button>
+            {isOpen && (
+              <dl className="lp-bp-stats" id={panelId}>
+                {showMinutes && (
+                  <div>
+                    <dt>Minutos</dt>
+                    <dd>{row.minutes != null ? <b>{row.minutes.toLocaleString('es-AR')}{row.lowMinutes && <small> pocos</small>}</b> : <b className="is-none">—</b>}</dd>
+                  </div>
+                )}
+                {showScore && (
+                  <div>
+                    <dt>Puntaje</dt>
+                    <dd><span className="lp-score" data-tier={tier(row.score ?? null)}>{row.score ?? '—'}</span></dd>
+                  </div>
+                )}
+                {table.columns.map((col) => {
+                  const cell = row.metrics[col.key];
+                  const pct = cell?.percentile ?? null;
+                  return (
+                    <div key={col.key} data-tier={tier(pct)}>
+                      <dt>{col.label}</dt>
+                      <dd><b>{cell?.text ?? '—'}</b>{pct !== null && <sup>{pct}</sup>}</dd>
+                    </div>
+                  );
+                })}
+                {row.note && <p className="lp-bp-note">{row.note}</p>}
+              </dl>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 /** Encabezado de columna: en edición lleva una X para sacarla de la tabla. */
 function ColumnHead({ col, className, onRemove }: { col: BrutoColumn; className: string; onRemove: () => void }) {
   const edit = useEditMode();
@@ -248,6 +312,7 @@ export function Bruto({ report }: { report: ScoutReport }) {
               </tbody>
             </table>
           </div>
+          {!edit && <PhoneList table={table} inNeto={inNeto} showMinutes={showMinutes} showScore={showScore} />}
           {edit && table.removed && table.removed.length > 0 && (
             <div className="lp-bruto-tools lp-removed">
               <span className="ed-hint">Columnas sacadas:</span>

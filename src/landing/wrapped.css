@@ -642,3 +642,48 @@
     font-size: 12.5px; color: var(--lp-text); text-decoration: none;
   }
 }
+
+/* ---------- Celular: scouting bruto como lista desplegable ----------
+   Solo en pantallas angostas (y fuera del modo edición): cada jugador es un renglón;
+   al tocarlo se abren sus estadísticas hacia abajo. En la compu se ve la tabla de siempre. */
+.lp-bruto-phone { display: none; }
+@media (max-width: 640px) {
+  .lp .lp-table-wrap:has(+ .lp-bruto-phone) { display: none; }
+  .lp .lp-bruto-phone {
+    display: block; margin: 0; padding: 0; list-style: none;
+    border: 1px solid var(--lp-border); border-radius: 18px; overflow: hidden; background: rgba(16, 21, 18, 0.92);
+  }
+  .lp .lp-bruto-phone > li { border-bottom: 1px solid var(--lp-border); }
+  .lp .lp-bruto-phone > li:last-child { border-bottom: 0; }
+  .lp .lp-bruto-phone > li.is-neto { box-shadow: inset 3px 0 0 var(--lp-accent); }
+  .lp .lp-bp-head {
+    display: flex; align-items: center; gap: 10px; width: 100%; padding: 14px 14px 14px 12px;
+    border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .lp .lp-bp-head:active { background: rgba(249, 189, 64, 0.05); }
+  .lp .lp-bp-rank { flex: none; width: 22px; color: var(--lp-accent); font-size: 18px; text-align: center; }
+  .lp .lp-bp-head .lp-photo { width: 44px; height: 44px; }
+  .lp .lp-bp-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .lp .lp-bp-who strong { font-size: 15px; line-height: 1.15; font-weight: 800; text-transform: uppercase; color: var(--lp-text); }
+  .lp .lp-bp-meta { font-size: 12px; line-height: 1.3; color: var(--lp-muted); }
+  .lp .lp-bp-team { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 1.3; color: var(--lp-text); opacity: 0.85; }
+  .lp .lp-bp-team img { flex: none; width: 15px; height: 15px; object-fit: contain; }
+  .lp .lp-bp-chevron { flex: none; width: 20px; height: 20px; color: var(--lp-muted); transition: transform 0.2s ease; }
+  .lp .is-open .lp-bp-chevron { transform: rotate(180deg); color: var(--lp-accent); }
+  .lp .lp-bp-stats { margin: 0; padding: 2px 14px 14px 44px; }
+  .lp .lp-bp-stats > div {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    padding: 9px 0; border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .lp .lp-bp-stats dt { font-size: 12px; line-height: 1.3; color: var(--lp-muted); }
+  .lp .lp-bp-stats dd { flex: none; margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .lp .lp-bp-stats dd b { font-size: 16px; font-weight: 700; color: var(--lp-text); }
+  .lp .lp-bp-stats [data-tier] dd b { color: var(--tier); }
+  .lp .lp-bp-stats [data-tier='none'] dd b, .lp .lp-bp-stats dd b.is-none { color: var(--lp-faint); font-weight: 500; }
+  .lp .lp-bp-stats dd small { font-size: 11px; color: var(--lp-faint); font-weight: 500; }
+  .lp .lp-bp-stats dd sup { display: inline-block; min-width: 20px; margin-left: 4px; font-size: 10.5px; color: var(--lp-muted); }
+  .lp .lp-bp-stats dd > :only-child { margin-right: 24px; }
+  .lp .lp-bp-note { margin: 8px 0 0; font-size: 12.5px; font-style: italic; color: var(--lp-muted); }
+}
+@media (prefers-reduced-motion: reduce) { .lp .lp-bp-chevron { transition: none; } }
