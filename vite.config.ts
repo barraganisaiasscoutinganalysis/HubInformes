@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -11,7 +12,13 @@ const DASHBOARD_URL = process.env.DASHBOARD_URL || 'http://localhost:5173';
 export default defineConfig({
   plugins: [react(), tailwindcss(), reportsApi()],
   resolve: {
-    alias: { '@dash': path.join(DASHBOARD_DIR, 'src') },
+    // Si el dashboard no está al lado (otra compu), los escudos usan un reemplazo vacío y la app igual anda
+    alias: fs.existsSync(path.join(DASHBOARD_DIR, 'src'))
+      ? { '@dash': path.join(DASHBOARD_DIR, 'src') }
+      : {
+          '@dash/utils/footballLogos': path.resolve(__dirname, 'src/utils/dashStub.ts'),
+          '@dash/utils/crestCatalogSearch': path.resolve(__dirname, 'src/utils/dashStub.ts'),
+        },
   },
   server: {
     port: 5174,
