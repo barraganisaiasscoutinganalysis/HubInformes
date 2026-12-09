@@ -1010,6 +1010,8 @@ function FileVideo({ src }: { src: string }) {
   return url ? <video src={`${url}#t=0.1`} controls preload="metadata" playsInline /> : <div className="inf-video-loading" />;
 }
 
+const isTouch = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+
 function VideoSection({ report, informe }: { report: ScoutReport; informe: PlayerInforme }) {
   const edit = useEditMode();
   const videos = informe.videos || [];
@@ -1092,7 +1094,7 @@ function VideoSection({ report, informe }: { report: ScoutReport; informe: Playe
                     {edit && <button type="button" className="ed-chip" onClick={() => remove(video)}><Trash2 /><span>Quitar</span></button>}
                   </div>
                   {/drive\.google\.com/.test(player.url) && (
-                    <a className="inf-video-ext" href={player.url.replace(/\/preview$/, '/view')} target="_blank" rel="noreferrer">¿No se ve? Abrir en Google Drive ↗</a>
+                    <a className="inf-video-ext" href={player.url.replace(/\/preview$/, '/view')} target="_blank" rel="noreferrer">{isTouch ? 'Ver en Google Drive ↗' : '¿No se ve? Abrir en Google Drive ↗'}</a>
                   )}
                   <Editable as="p" className="inf-video-note" multiline value={video.note || ''} placeholder="Qué mirar en este video (opcional)" onChange={(note) => patch(video.id, { note })} />
                 </figcaption>

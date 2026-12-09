@@ -605,3 +605,40 @@
   .lp-toolbar { left: 8px; right: 8px; transform: none; width: max-content; margin: 0 auto; backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(10, 14, 12, 0.97); }
   .lp-drive, .lp-fonts { position: fixed; left: 10px; right: 10px; bottom: 84px; width: auto; max-height: calc(100vh - 120px); overflow-y: auto; }
 }
+
+/* ---------- Celular: tabla del scouting bruto ----------
+   La columna del jugador queda fija al deslizar; en el celular ocupaba toda la pantalla y tapaba
+   el resto. Se achica para que se vean el jugador y las métricas a la vez. */
+@media (max-width: 640px) {
+  .lp .lp-table { min-width: 0; }
+  .lp .lp-table th, .lp .lp-table td { padding: 10px 8px; }
+  .lp .lp-table .c-rank { width: 22px; padding-left: 10px; padding-right: 4px; }
+  .lp .lp-table td.c-rank b { font-size: 16px; }
+  .lp .lp-table .c-player { min-width: 190px; width: 190px; max-width: 190px; }
+  .lp .lp-table th.c-rank, .lp .lp-table td.c-rank { position: sticky; left: 0; z-index: 2; background: #101512; }
+  .lp .lp-table th.c-player, .lp .lp-table td.c-player { left: 36px; box-shadow: 8px 0 12px -8px rgba(0, 0, 0, 0.7); }
+  .lp .lp-who { flex-direction: column; gap: 6px; align-items: flex-start; }
+  .lp .lp-photo { width: 32px; height: 32px; }
+  .lp .lp-who-text { width: 100%; }
+  .lp .lp-who-line { display: block; }
+  .lp .lp-who-line strong { display: block; font-size: 14px; line-height: 1.2; overflow-wrap: break-word; }
+  .lp .lp-who-line span { display: block; margin-top: 2px; font-size: 11.5px; line-height: 1.35; }
+  .lp .lp-who-team { gap: 2px 6px; font-size: 12px; }
+  .lp .lp-who-team img { width: 15px; height: 15px; }
+  .lp .lp-who-note { font-size: 12px; }
+  .lp .lp-table th.c-metric { min-width: 72px; font-size: 9.5px; letter-spacing: 0.06em; }
+  .lp .lp-table td.c-metric b { font-size: 15px; }
+  .lp .lp-table .c-min { font-size: 14px; }
+  .lp .lp-table tr > :last-child { padding-right: 14px; }
+}
+
+/* Celular: el título de cada parte del informe no queda tapado por la cabecera y las pestañas;
+   y el link a Drive es un botón fácil de tocar (en iPhone el reproductor de Drive a veces se traba) */
+@media (max-width: 760px) {
+  .inf-section { scroll-margin-top: 170px; }
+  .lp .inf-video-ext {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 7px 12px;
+    border: 1px solid var(--lp-border); border-radius: 999px; background: rgba(255, 255, 255, 0.04);
+    font-size: 12.5px; color: var(--lp-text); text-decoration: none;
+  }
+}
