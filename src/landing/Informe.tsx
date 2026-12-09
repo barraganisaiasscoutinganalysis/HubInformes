@@ -265,7 +265,7 @@ function CrestPicker({ club, current, preferred, onPick, onClose }: {
     setSaving(true);
     const data = await toDataUrl(option.url);
     setSaving(false);
-    if (!data) { toast.error('No se pudo bajar ese escudo. ¿Está abierto el dashboard (5173)?'); return; }
+    if (!data) { toast.error('No se pudo bajar ese escudo. Revisá la conexión a internet o subí la imagen.'); return; }
     onPick(data);
   };
   const upload = async (f?: File) => {
@@ -722,7 +722,7 @@ function Tiles({ stats, comparison, keys }: { stats: Stats; comparison?: SheetCo
 }
 
 /** Presets de métricas: guardar la selección actual con un nombre y aplicarla en cualquier jugador. */
-function PresetBar({ report, scope, selected, onApply, labelOf: nameOf }: {
+export function PresetBar({ report, scope, selected, onApply, labelOf: nameOf }: {
   report: ScoutReport;
   scope: MetricPresetScope;
   selected: string[];

@@ -20,6 +20,9 @@ import { Consigna } from './Consigna';
 import { Bruto } from './Bruto';
 import { Neto } from './Neto';
 import { InformePage, Informes } from './Informe';
+import { Comparativa } from './Comparativa';
+import { Conclusion } from './Conclusion';
+import { Disclaimer } from './Disclaimer';
 import { SectionHead } from './SectionHead';
 import { FontPanel, fontVars, useFontLoader } from './FontPanel';
 import './landing.css';
@@ -111,6 +114,8 @@ const NAV = [
   { href: '#bruto', label: 'Scouting bruto', ready: true },
   { href: '#neto', label: 'Scouting neto', ready: true },
   { href: '#informes', label: 'Informes', ready: true },
+  { href: '#comparativa', label: 'Comparativa', ready: true },
+  { href: '#conclusion', label: 'Conclusión', ready: true },
 ];
 
 /** Códigos de bandera de todo el informe: el HTML exportado lleva solo esas. */
@@ -290,7 +295,7 @@ export function Landing() {
           <a href="#inicio" className="lp-logo" aria-label="Ir al inicio"><img src="/Logoscouting.png" alt="Isaías Barragán — Scouting and Video Analysis" /></a>
           {selected && !openInforme && (
             <nav className="lp-nav" aria-label="Secciones">
-              {NAV.filter((item) => edit || (item.href === '#bruto' ? Boolean(selected.bruto) : item.href === '#neto' ? Boolean(selected.neto?.some((pick) => selected.bruto?.rows.some((row) => row.key === pick.key))) : item.href === '#informes' ? Boolean(selected.informes?.length) : item.ready)).map((item) => <a key={item.href} href={item.href}>{item.label}</a>)}
+              {NAV.filter((item) => edit || (item.href === '#bruto' ? Boolean(selected.bruto) : item.href === '#neto' ? Boolean(selected.neto?.some((pick) => selected.bruto?.rows.some((row) => row.key === pick.key))) : item.href === '#informes' ? Boolean(selected.informes?.length) : item.href === '#conclusion' ? Boolean(selected.conclusion?.text.trim() || selected.conclusion?.picks.length) : item.href === '#comparativa' ? (selected.neto || []).filter((pick) => selected.bruto?.rows.some((row) => row.key === pick.key)).length >= 2 : item.ready)).map((item) => <a key={item.href} href={item.href}>{item.label}</a>)}
             </nav>
           )}
           {selected && (
@@ -309,6 +314,8 @@ export function Landing() {
             <Bruto report={selected} />
             <Neto report={selected} />
             <Informes report={selected} />
+            <Comparativa report={selected} />
+            <Conclusion report={selected} />
           </main>
         ) : (
           <main className="lp-empty">
@@ -317,6 +324,7 @@ export function Landing() {
           </main>
         )}
 
+        {selected && <Disclaimer report={selected} />}
         <footer className="lp-footer">
           <span>Isaías Barragán · Scouting and Video Analysis</span>
           {selected && <span>{selected.context.reportDate}</span>}

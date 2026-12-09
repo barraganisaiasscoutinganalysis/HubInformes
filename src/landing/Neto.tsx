@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Star, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, RotateCcw, SlidersHorizontal, Star, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { BrutoRow, ContextNationality, NetoPick, ScoutReport } from '../utils/scoutGenerator';
 import { getCountryCode } from '../utils/countryFlags';
-import { updateScoutBruto, updateScoutNeto } from '../utils/scoutGenerator';
+import { updateScoutBruto, updateScoutNeto, updateScoutNetoMetrics } from '../utils/scoutGenerator';
+import { PresetBar } from './Informe';
 import { Editable, useEditMode } from './Editable';
 import { SectionHead } from './SectionHead';
 
@@ -13,13 +14,46 @@ const tier = (percentile: number | null) =>
 const clubOf = (row: BrutoRow) => row.club ?? row.team.split(' · ')[0] ?? '';
 const leagueOf = (row: BrutoRow) => row.league ?? row.team.split(' · ').slice(1).join(' · ');
 
-/** Las métricas en las que mejor está frente a los de su puesto (las columnas que siguen en la tabla). */
-function bestMetrics(report: ScoutReport, row: BrutoRow, count = 3) {
-  return (report.bruto?.columns || [])
-    .map((col) => ({ col, cell: row.metrics[col.key] }))
-    .filter(({ cell }) => cell && cell.percentile !== null)
-    .sort((a, b) => (b.cell!.percentile ?? 0) - (a.cell!.percentile ?? 0))
-    .slice(0, count);
+/** Columnas de métricas de la tabla bruta (sin el puntaje). */
+const metricColumns = (report: ScoutReport) => (report.bruto?.columns || []).filter((col) => !col.key.startsWith('__'));
+
+/** Las métricas que muestran todas las tarjetas: las elegidas o, si no, las 3 primeras de la tabla. */
+function netoKeys(report: ScoutReport) {
+  const columns = metricColumns(report);
+  const chosen = (report.netoMetrics || []).filter((key) => columns.some((col) => col.key === key));
+  return report.netoMetrics ? chosen : columns.slice(0, 3).map((col) => col.key);
+}
+
+function cardMetrics(report: ScoutReport, row: BrutoRow) {
+  const columns = metricColumns(report);
+  return netoKeys(report).map((key) => ({ col: columns.find((col) => col.key === key)!, cell: row.metrics[key] }));
+}
+
+/** Elegir qué métricas muestran las tarjetas (iguales para todos, así se comparan). */
+function NetoMetricPicker({ report, onClose }: { report: ScoutReport; onClose: () => void }) {
+  const columns = metricColumns(report);
+  const selected = netoKeys(report);
+  const set = (keys: string[]) => updateScoutNetoMetrics(report.id, keys);
+  const toggle = (key: string) => set(selected.includes(key) ? selected.filter((k) => k !== key) : [...selected, key]);
+  const labelOf = (key: string) => columns.find((col) => col.key === key)?.label || key;
+  return (
+    <div className="inf-picker lp-neto-picker">
+      <PresetBar report={report} scope="neto" selected={selected} onApply={set} labelOf={labelOf} />
+      <div className="inf-picker-group">
+        <span className="inf-picker-title">Métricas de la tabla</span>
+        <div className="inf-picker-chips">
+          {columns.map((col) => (
+            <button key={col.key} type="button" aria-pressed={selected.includes(col.key)} onClick={() => toggle(col.key)}>{col.label}</button>
+          ))}
+        </div>
+      </div>
+      <div className="inf-picker-actions">
+        <span className="inf-picker-hint">Todas las tarjetas muestran las mismas, en el orden en que las marcás. Para sumar otras, agregalas como columna en la tabla del scouting bruto.</span>
+        <button type="button" className="ed-chip" onClick={() => updateScoutNetoMetrics(report.id, undefined)}><RotateCcw /><span>Volver a las 3 primeras</span></button>
+        <button type="button" className="ed-chip is-gold" onClick={onClose}><Check /><span>Listo</span></button>
+      </div>
+    </div>
+  );
 }
 
 /** Un dato del meta es un país si no tiene números y se reconoce como tal ("Argentina", "Uruguay"). */
@@ -156,17 +190,18 @@ function NetoCard({ report, row, pick, index, total }: { report: ScoutReport; ro
         )}
       </div>
 
-      {bestMetrics(report, row).length > 0 && (
+      {cardMetrics(report, row).length > 0 && (
         <ul className="lp-neto-best">
-          {bestMetrics(report, row).map(({ col, cell }) => (
-            <li key={col.key} data-tier={tier(cell!.percentile)}>
+          {cardMetrics(report, row).map(({ col, cell }) => (
+            <li key={col.key} data-tier={tier(cell?.percentile ?? null)}>
               <span>{col.label}</span>
-              <b>{cell!.text}</b>
-              <sup>{cell!.percentile}</sup>
+              <b>{cell?.text || '—'}</b>
+              {cell?.percentile != null && <sup>{cell.percentile}</sup>}
             </li>
           ))}
         </ul>
       )}
+
 
       {(edit || pick.review) && (
         <Editable
@@ -187,6 +222,7 @@ export function Neto({ report }: { report: ScoutReport }) {
   const rows = report.bruto?.rows || [];
   // Solo los que siguen en la tabla bruta
   const picks = (report.neto || []).filter((pick) => rows.some((row) => row.key === pick.key));
+  const [picking, setPicking] = useState(false);
   if (!edit && picks.length === 0) return null;
 
   return (
@@ -196,6 +232,14 @@ export function Neto({ report }: { report: ScoutReport }) {
           ? `${picks.length} ${picks.length === 1 ? 'opción elegida' : 'opciones elegidas'} de ${rows.length} candidatos`
           : 'Las mejores opciones del puesto'}
       </SectionHead>
+      {edit && picks.length > 0 && metricColumns(report).length > 0 && (
+        <div className="lp-neto-tools">
+          <button type="button" className="ed-chip" aria-pressed={picking} onClick={() => setPicking((open) => !open)}>
+            <SlidersHorizontal /><span>Elegir métricas</span>
+          </button>
+        </div>
+      )}
+      {edit && picking && <NetoMetricPicker report={report} onClose={() => setPicking(false)} />}
       {picks.length === 0 ? (
         <div className="lp-upcoming">
           {rows.length > 0

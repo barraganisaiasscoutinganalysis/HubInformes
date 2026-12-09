@@ -356,7 +356,7 @@ export interface PlayerInforme {
 }
 
 /** 'comparison': sección Comparativa · 'tiles': bloques de Juego (defensivo y con la pelota). */
-export type MetricPresetScope = 'comparison' | 'tiles';
+export type MetricPresetScope = 'comparison' | 'tiles' | 'neto' | 'compare';
 export interface MetricPreset { id: string; name: string; keys: string[] }
 
 export type FontRole = 'title' | 'subtitle' | 'number' | 'name' | 'label' | 'body';
@@ -386,6 +386,17 @@ export interface ScoutReport {
   fonts?: FontSettings;
   /** Selecciones de métricas guardadas con nombre, para aplicarlas a cualquier jugador. */
   metricPresets?: Partial<Record<MetricPresetScope, MetricPreset[]>>;
+  /** Columnas del bruto que muestran todas las tarjetas del neto, en orden. Si falta, las 3 primeras. */
+  netoMetrics?: string[];
+  /** Comparativa entre jugadores: métricas elegidas (si falta, todas las de la tabla) y jugadores sacados. */
+  compareMetrics?: string[];
+  compareHidden?: string[];
+  /** Estilo de gráfico con el que abre la comparativa (el club igual puede cambiarlo). */
+  compareStyle?: 'bars' | 'dots' | 'pizza' | 'duel';
+  /** Cierre del informe: conclusión del analista y jugadores recomendados en orden. */
+  conclusion?: { subtitle?: string; text: string; picks: { key: string; reason: string }[] };
+  /** Aviso al pie sobre los videos y los créditos de sus autores. */
+  disclaimer?: { text?: string; credits?: string[] };
   players: ScoutReportPlayer[];
   createdAt: string;
   updatedAt: string;
@@ -613,6 +624,26 @@ export function updateScoutPresets(id: string, scope: MetricPresetScope, change:
   commit(reports.map((item) => (item.id === id
     ? { ...item, metricPresets: { ...item.metricPresets, [scope]: change(item.metricPresets?.[scope] || []) }, updatedAt: now() }
     : item)));
+  schedulePush(id);
+}
+
+export function updateScoutNetoMetrics(id: string, keys: string[] | undefined) {
+  commit(reports.map((item) => (item.id === id ? { ...item, netoMetrics: keys, updatedAt: now() } : item)));
+  schedulePush(id);
+}
+
+export function updateScoutCompare(id: string, change: Partial<Pick<ScoutReport, 'compareMetrics' | 'compareHidden' | 'compareStyle'>>) {
+  commit(reports.map((item) => (item.id === id ? { ...item, ...change, updatedAt: now() } : item)));
+  schedulePush(id);
+}
+
+export function updateScoutConclusion(id: string, conclusion: NonNullable<ScoutReport['conclusion']>) {
+  commit(reports.map((item) => (item.id === id ? { ...item, conclusion, updatedAt: now() } : item)));
+  schedulePush(id);
+}
+
+export function updateScoutDisclaimer(id: string, disclaimer: NonNullable<ScoutReport['disclaimer']>) {
+  commit(reports.map((item) => (item.id === id ? { ...item, disclaimer, updatedAt: now() } : item)));
   schedulePush(id);
 }
 

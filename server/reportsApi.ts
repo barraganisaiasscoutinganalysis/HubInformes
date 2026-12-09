@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import type { Plugin } from 'vite';
 
 let DIR = path.resolve(process.cwd(), 'data', 'ib-scout');
@@ -208,15 +208,27 @@ export function reportsApi(): Plugin {
       const dataUri = (file: string) => `data:${MIME[path.extname(file).toLowerCase()] || 'application/octet-stream'};base64,${fs.readFileSync(file).toString('base64')}`;
       /** Copia liviana del video para meter en el HTML (720p, cacheada al lado del original). */
       const exportVideo = async (local: string): Promise<string> => {
-        const out = path.join(videosDir, '_export', `${path.basename(local, path.extname(local))}-720.mp4`);
+        // "-720s": codificado en modo lento; misma calidad que antes (SSIM medido) y ~10% menos peso
+        const out = path.join(videosDir, '_export', `${path.basename(local, path.extname(local))}-720s.mp4`);
         if (fs.existsSync(out) && fs.statSync(out).mtimeMs > fs.statSync(local).mtimeMs) return out;
         fs.mkdirSync(path.dirname(out), { recursive: true });
         const ok = await new Promise<boolean>((resolve) => {
-          const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-i', local, '-vf', "scale='min(1280,iw)':-2", '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '26', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', out]);
+          const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-i', local, '-vf', "scale='min(1280,iw)':-2", '-c:v', 'libx264', '-preset', 'slow', '-crf', '29', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', out]);
           ff.on('error', () => resolve(false));
           ff.on('close', (code) => resolve(code === 0));
         });
         return ok && fs.existsSync(out) ? out : local;
+      };
+      const smallLogo = (original: string) => {
+        const out = path.join(root, 'export-template', 'logo-160.png');
+        if (fs.existsSync(out) && fs.statSync(out).mtimeMs > fs.statSync(original).mtimeMs) return out;
+        try {
+          fs.mkdirSync(path.dirname(out), { recursive: true });
+          execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', original, '-vf', 'scale=-2:160:flags=lanczos', '-compression_level', '100', out]);
+          return fs.existsSync(out) ? out : original;
+        } catch {
+          return original;
+        }
       };
       const FONT_PREFIX: Record<string, string> = { 'Tactic Sans': 'TacticSans-', 'Tactic Sans Expanded': 'TacticSansExd-', 'Tactic Sans Extra Expanded': 'TacticSansExtExd-', Saira: 'Saira-' };
       const SAIRA_WEIGHTS: Record<string, number> = { Regular: 400, Italic: 400, Medium: 500, SemiBold: 600, Bold: 700, ExtraBold: 800, Black: 900 };
@@ -253,8 +265,10 @@ export function reportsApi(): Plugin {
             return name.startsWith('geist') || [...families].some((fam) => FONT_PREFIX[fam] && name.startsWith(FONT_PREFIX[fam]));
           };
           html = html.replace(/(["'(])(\/(?:fonts\/[^"')\s]+|Logoscouting\.png|scouting-mark\.svg))/g, (match, quote, ref) => {
-            const local = path.join(root, 'public', ref);
+            let local = path.join(root, 'public', ref);
             if (!fs.existsSync(local)) return match;
+            // El logo se ve a 40 px de alto: va una copia de 160 px (nítida en pantallas retina) en vez del original de 839 px
+            if (ref === '/Logoscouting.png') local = smallLogo(local);
             if (ref.startsWith('/fonts/') && !keepFont(path.basename(ref))) return match;
             return quote + dataUri(local);
           });
@@ -287,6 +301,39 @@ export function reportsApi(): Plugin {
         } catch (err: any) {
           console.error('IBScoutGenerator: no se pudo exportar el HTML.', err);
           return send(res, 500, { success: false, error: err.message });
+        }
+      });
+
+      // Imágenes de escudos: las baja este mismo servidor, así no hace falta tener abierto el dashboard.
+      // Solo de los sitios de escudos, para que no sirva como proxy de cualquier cosa.
+      const CREST_IMAGE_HOSTS = new Set(['assets.football-logos.cc', 'img.a.transfermarkt.technology', 'tmssl.akamaized.net']);
+      const crestCache = new Map<string, { type: string; body: Buffer }>();
+      server.middlewares.use(async (req, res, next) => {
+        const [pathname, query = ''] = (req.url || '').split('?');
+        if (pathname !== '/api/crests/image') return next();
+        try {
+          const target = new URL(new URLSearchParams(query).get('url') || '');
+          if (target.protocol !== 'https:' || !CREST_IMAGE_HOSTS.has(target.hostname)) return send(res, 400, { success: false, error: 'Origen no permitido.' });
+          let hit = crestCache.get(target.href);
+          if (!hit) {
+            const upstream = await fetch(target, {
+              headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36', Referer: `https://${target.hostname}/` },
+              signal: AbortSignal.timeout(12000),
+            });
+            const type = upstream.headers.get('content-type') || '';
+            if (!upstream.ok || !type.startsWith('image/')) return send(res, 502, { success: false, error: 'No se pudo leer la imagen.' });
+            const body = Buffer.from(await upstream.arrayBuffer());
+            if (body.length > 2 * 1024 * 1024) return send(res, 413, { success: false, error: 'Imagen demasiado grande.' });
+            hit = { type, body };
+            if (crestCache.size > 400) crestCache.clear();
+            crestCache.set(target.href, hit);
+          }
+          res.statusCode = 200;
+          res.setHeader('Content-Type', hit.type);
+          res.setHeader('Cache-Control', 'public, max-age=604800');
+          return res.end(hit.body);
+        } catch {
+          return send(res, 400, { success: false, error: 'Imagen no válida.' });
         }
       });
 
