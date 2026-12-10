@@ -1007,3 +1007,10 @@ html, body { background: #0a0e0c; }
 .inf-import.is-compact { margin-top: 18px; padding: 16px 20px; }
 .inf-import.is-compact > svg { width: 22px; height: 22px; }
 .inf-import.is-compact b { font-size: 15px; }
+.lp-fonts-copy {
+  display: flex; align-items: center; gap: 8px; margin: 10px 14px 0; padding: 8px 10px;
+  border: 1px solid var(--lp-border); border-radius: 10px; color: var(--lp-muted); cursor: pointer;
+}
+.lp-fonts-copy span { flex: 1; color: var(--lp-text); }
+.lp-fonts-copy select { max-width: 55%; border: 0; background: transparent; color: var(--lp-accent); font: inherit; cursor: pointer; text-overflow: ellipsis; }
+.lp-fonts-copy select option { color: #f2f5f3; background: #101512; }

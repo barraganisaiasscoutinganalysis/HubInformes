@@ -282,7 +282,7 @@ Cancelar: sumarlo como una copia aparte.`,
       )}
       {selected && publishOpen && <PublishPanel report={selected} buildHtml={buildExportHtml} onClose={() => setPublishOpen(false)} />}
       {driveOpen && <DrivePanel report={selected} onClose={() => setDriveOpen(false)} />}
-      {selected && fontsOpen && <FontPanel reportId={selected.id} fonts={selected.fonts} onClose={() => setFontsOpen(false)} />}
+      {selected && fontsOpen && <FontPanel reportId={selected.id} fonts={selected.fonts} others={reports.filter((item) => item.id !== selected.id)} onClose={() => setFontsOpen(false)} />}
       <button type="button" className="is-primary" onClick={() => onEdit(false)} title="Ver como lo ve el club"><Eye /><span>Vista final</span></button>
     </div>
   );

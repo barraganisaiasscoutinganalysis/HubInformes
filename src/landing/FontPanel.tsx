@@ -1,6 +1,7 @@
 import React from 'react';
-import { RotateCcw, X } from 'lucide-react';
-import type { FontRole, FontSettings, FontStyleSetting } from '../utils/scoutGenerator';
+import { Copy, RotateCcw, X } from 'lucide-react';
+import { toast } from 'sonner';
+import type { FontRole, FontSettings, FontStyleSetting, ScoutReport } from '../utils/scoutGenerator';
 import { updateScoutFonts } from '../utils/scoutGenerator';
 
 /** Fuentes disponibles y los pesos que tiene cada una. */
@@ -53,7 +54,19 @@ export function fontVars(fonts?: FontSettings): React.CSSProperties {
 /** Todas las fuentes están en el proyecto (fonts.css): el navegador baja solo las que se usan. */
 export function useFontLoader(_fonts?: FontSettings) {}
 
-export function FontPanel({ reportId, fonts, onClose }: { reportId: string; fonts?: FontSettings; onClose: () => void }) {
+export function FontPanel({ reportId, fonts, others = [], onClose }: { reportId: string; fonts?: FontSettings; others?: ScoutReport[]; onClose: () => void }) {
+  /** Trae las fuentes y tamaños de otro informe (reemplaza las de este; se puede deshacer). */
+  const copyFrom = (sourceId: string) => {
+    const source = others.find((item) => item.id === sourceId);
+    if (!source) return;
+    const before = JSON.parse(JSON.stringify(fonts || {})) as FontSettings;
+    updateScoutFonts(reportId, () => JSON.parse(JSON.stringify(source.fonts || {})));
+    toast.success(`Fuentes copiadas de "${source.name}".`, {
+      duration: 12000,
+      action: { label: 'Deshacer', onClick: () => updateScoutFonts(reportId, () => before) },
+    });
+  };
+
   const set = (role: FontRole, change: Partial<FontStyleSetting>) =>
     updateScoutFonts(reportId, (all) => ({ ...all, [role]: { ...all[role], ...change } }));
   const reset = (role: FontRole) => updateScoutFonts(reportId, (all) => { const next = { ...all }; delete next[role]; return next; });
@@ -65,6 +78,16 @@ export function FontPanel({ reportId, fonts, onClose }: { reportId: string; font
         <button type="button" className="lp-fonts-link" onClick={() => updateScoutFonts(reportId, () => ({}))}><RotateCcw /><span>Todo como estaba</span></button>
         <button type="button" className="lp-fonts-close" onClick={onClose} aria-label="Cerrar"><X /></button>
       </div>
+      {others.length > 0 && (
+        <label className="lp-fonts-copy">
+          <Copy />
+          <span>Copiar de otro informe</span>
+          <select value="" onChange={(event) => { if (event.target.value) copyFrom(event.target.value); }}>
+            <option value="">Elegir…</option>
+            {others.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>
+        </label>
+      )}
       <div className="lp-fonts-list">
         {FONT_ROLES.map((role) => {
           const f = resolve(fonts, role.id);
