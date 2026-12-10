@@ -9,6 +9,8 @@ import { isLocalVideo, uploadVideoToDrive, useDrive } from '../utils/drive';
 import { crestPreviewUrl, findClubCrest, searchCrests, toDataUrl } from '../utils/dashCrests';
 import type { CrestOption } from '../utils/dashCrests';
 import { resizeImageFile } from '../utils/scoutGeneratorExport';
+import { leagueFlag } from '../utils/leagueFlag';
+import { LeagueLabel } from './PlayerBits';
 import { Editable, useEditMode } from './Editable';
 import { SectionHead } from './SectionHead';
 
@@ -1470,7 +1472,7 @@ export function Informes({ report }: { report: ScoutReport }) {
                       {inf.crest ? <img src={inf.crest} alt="" /> : <Shield />}
                       <span>{p.club}</span>
                     </span>
-                    {league && <span className="inf-list-league"><Trophy /><span>{league}</span></span>}
+                    {league && <span className="inf-list-league">{!leagueFlag(league) && <Trophy />}<LeagueLabel league={league} /></span>}
                     <span className="inf-list-go">Ver informe <ArrowRight /></span>
                   </div>
                 </a>

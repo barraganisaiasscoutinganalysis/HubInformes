@@ -15,6 +15,7 @@ import {
 import type { ScoutReport } from '../utils/scoutGenerator';
 import { resizeImageFile } from '../utils/scoutGeneratorExport';
 import { getCountryCode } from '../utils/countryFlags';
+import { leagueFlag } from '../utils/leagueFlag';
 import { EditMode, Editable, useEditMode } from './Editable';
 import { Consigna } from './Consigna';
 import { Bruto } from './Bruto';
@@ -131,6 +132,8 @@ function flagCodes(report: ScoutReport) {
       if (typeof obj.code === 'string' && typeof obj.name === 'string') codes.add(obj.code.toLowerCase());
       return Object.entries(obj).forEach(([k, v]) => walk(v, k));
     }
+    if (typeof value === 'string' && key === 'meta') value.split('·').forEach((part) => { const code = /\d/.test(part) ? 'un' : getCountryCode(part.trim()); if (code !== 'un') codes.add(code); });
+    if (typeof value === 'string' && /^(league|competition)$/i.test(key)) { const code = leagueFlag(value); if (code) codes.add(code); }
     if (typeof value === 'string' && /nationalit|country|pais/i.test(key)) {
       value.split(/[,/|]/).forEach((part) => { const code = getCountryCode(part.trim()); if (code && code !== 'un') codes.add(code); });
     }

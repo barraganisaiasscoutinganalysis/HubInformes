@@ -6,6 +6,8 @@ import { BRUTO_FIXED_COLUMNS, setScoutBruto, updateScoutBruto, updateScoutNeto }
 import { findClubCrest } from '../utils/dashCrests';
 import { Editable, RowTools, useEditMode } from './Editable';
 import { SectionHead } from './SectionHead';
+import { LeagueLabel, MetaWithFlags, PlayerPhoto } from './PlayerBits';
+import { leagueFlag } from '../utils/leagueFlag';
 
 /** Mismo criterio de colores que la tabla del dashboard. */
 const tier = (percentile: number | null) =>
@@ -128,7 +130,12 @@ function TeamLine({ row, onChange }: { row: BrutoRow; onChange: (change: Partial
       {loading ? <RefreshCw className="lp-crest-loading" /> : row.crest ? <img src={row.crest} alt="" /> : null}
       <Editable value={club} placeholder="Equipo" onChange={(next) => void changeClub(next)} />
       {(edit || league) && <span className="lp-sep">·</span>}
-      <Editable value={league} placeholder="Liga" onChange={(next) => onChange({ league: next, team: [club, next].filter(Boolean).join(' · ') })} />
+      {edit ? (
+        <>
+          {leagueFlag(league) && <span className={`fi fi-${leagueFlag(league)}`} />}
+          <Editable value={league} placeholder="Liga" onChange={(next) => onChange({ league: next, team: [club, next].filter(Boolean).join(' · ') })} />
+        </>
+      ) : <LeagueLabel league={league} />}
     </div>
   );
 }
@@ -153,11 +160,11 @@ function PhoneList({ table, inNeto, showMinutes, showScore }: { table: BrutoTabl
               {row.photo ? <img className="lp-photo" src={row.photo} alt="" /> : <span className="lp-photo is-empty" />}
               <span className="lp-bp-who">
                 <strong>{row.name}</strong>
-                {row.meta && <span className="lp-bp-meta">{row.meta}</span>}
+                {row.meta && <span className="lp-bp-meta"><MetaWithFlags meta={row.meta} /></span>}
                 {(club || league) && (
                   <span className="lp-bp-team">
                     {row.crest && <img src={row.crest} alt="" />}
-                    <span>{[club, league].filter(Boolean).join(' · ')}</span>
+                    <span>{club}{club && league && ' · '}<LeagueLabel league={league} /></span>
                   </span>
                 )}
               </span>
@@ -276,9 +283,9 @@ export function Bruto({ report }: { report: ScoutReport }) {
                         onRemove={() => change((t) => ({ ...t, rows: t.rows.filter((r) => r.key !== row.key) }))}
                       />
                       <div className="lp-who">
-                        {row.photo ? <img className="lp-photo" src={row.photo} alt="" /> : <span className="lp-photo is-empty" />}
+                        <PlayerPhoto className="lp-photo" src={row.photo} onChange={(photo) => change((t) => ({ ...t, rows: t.rows.map((r) => (r.key === row.key ? { ...r, photo } : r)) }))} />
                         <div className="lp-who-text">
-                          <div className="lp-who-line"><strong>{row.name}</strong><span>{row.meta}</span></div>
+                          <div className="lp-who-line"><strong>{row.name}</strong><span><MetaWithFlags meta={row.meta} /></span></div>
                           <TeamLine row={row} onChange={(patch) => change((t) => ({ ...t, rows: t.rows.map((r) => (r.key === row.key ? { ...r, ...patch } : r)) }))} />
                           {(edit || row.note) && (
                             <Editable

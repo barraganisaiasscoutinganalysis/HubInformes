@@ -7,6 +7,7 @@ import { updateScoutBruto, updateScoutNeto, updateScoutNetoMetrics } from '../ut
 import { PresetBar } from './Informe';
 import { Editable, useEditMode } from './Editable';
 import { SectionHead } from './SectionHead';
+import { LeagueLabel, PlayerPhoto } from './PlayerBits';
 
 const tier = (percentile: number | null) =>
   percentile === null ? 'none' : percentile >= 80 ? 'elite' : percentile >= 60 ? 'good' : percentile >= 40 ? 'average' : 'low';
@@ -148,7 +149,7 @@ function NetoCard({ report, row, pick, index, total }: { report: ScoutReport; ro
       )}
       <div className="lp-neto-top">
         <span className="lp-neto-num">{String(index + 1).padStart(2, '0')}</span>
-        {row.photo ? <img className="lp-neto-photo" src={row.photo} alt="" /> : <span className="lp-neto-photo is-empty" />}
+        <PlayerPhoto className="lp-neto-photo" src={row.photo} onChange={(photo) => updateRow({ photo })} />
       </div>
       <h3 className="lp-neto-name">{row.name}</h3>
       <div className="lp-neto-meta">
@@ -167,7 +168,7 @@ function NetoCard({ report, row, pick, index, total }: { report: ScoutReport; ro
       {(club || league) && (
         <div className="lp-neto-team">
           {row.crest && <img src={row.crest} alt="" />}
-          <span>{[club, league].filter(Boolean).join(' · ')}</span>
+          <span>{club}{club && league && ' · '}<LeagueLabel league={league} /></span>
         </div>
       )}
 

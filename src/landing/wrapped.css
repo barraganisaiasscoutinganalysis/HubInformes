@@ -687,3 +687,17 @@
   .lp .lp-bp-note { margin: 8px 0 0; font-size: 12.5px; font-style: italic; color: var(--lp-muted); }
 }
 @media (prefers-reduced-motion: reduce) { .lp .lp-bp-chevron { transition: none; } }
+
+/* Bandera del país de la liga */
+.lp-league { display: inline-flex; align-items: center; gap: 6px; }
+.lp-league .fi { flex: none; width: 1.25em; line-height: 0.94em; border-radius: 2px; }
+
+/* Foto editable del jugador (scouting bruto y neto) */
+.lp-photo-edit { position: relative; display: inline-block; flex: none; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; line-height: 0; }
+.lp-photo-edit-tag {
+  position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55); opacity: 0; transition: opacity 0.15s;
+}
+.lp-photo-edit-tag svg { width: 40%; max-width: 22px; height: auto; color: var(--lp-accent); }
+.lp-photo-edit:hover .lp-photo-edit-tag, .lp-photo-edit:focus-visible .lp-photo-edit-tag { opacity: 1; }
+.lp-meta-flag { width: 1.3em; line-height: 0.95em; border-radius: 2px; vertical-align: -0.1em; }

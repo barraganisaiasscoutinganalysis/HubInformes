@@ -7,6 +7,7 @@ import type { BrutoRow, ScoutReport } from '../utils/scoutGenerator';
 import { updateScoutConclusion } from '../utils/scoutGenerator';
 import { Editable, useEditMode } from './Editable';
 import { SectionHead } from './SectionHead';
+import { LeagueLabel } from './PlayerBits';
 
 const RANK = ['Primera opción', 'Segunda opción', 'Tercera opción', 'Cuarta opción', 'Quinta opción'];
 
@@ -63,7 +64,7 @@ export function Conclusion({ report, number = '06' }: { report: ScoutReport; num
                 <div>
                   <span className="lp-concl-rank">{RANK[index] || `Opción ${index + 1}`}</span>
                   <b>{pick.row.name}</b>
-                  <span className="lp-concl-club">{[pick.row.club ?? pick.row.team.split(' · ')[0], pick.row.league].filter(Boolean).join(' · ')}</span>
+                  <span className="lp-concl-club">{pick.row.club ?? pick.row.team.split(' · ')[0]}{pick.row.league && <>{' · '}<LeagueLabel league={pick.row.league} /></>}</span>
                   <Editable
                     as="p"
                     className="lp-concl-reason"
