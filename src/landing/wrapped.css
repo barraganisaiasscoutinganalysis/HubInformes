@@ -701,3 +701,16 @@
 .lp-photo-edit-tag svg { width: 40%; max-width: 22px; height: auto; color: var(--lp-accent); }
 .lp-photo-edit:hover .lp-photo-edit-tag, .lp-photo-edit:focus-visible .lp-photo-edit-tag { opacity: 1; }
 .lp-meta-flag { width: 1.3em; line-height: 0.95em; border-radius: 2px; vertical-align: -0.1em; }
+
+/* Conclusión: selección final y alternativas analizadas */
+.lp-concl-group { display: flex; flex-direction: column; gap: 12px; }
+.lp-concl-group + .lp-concl-group { margin-top: 18px; padding-top: 22px; border-top: 1px solid var(--lp-border); }
+.lp-concl-group.is-final > .lp-concl-kicker { color: var(--lp-accent); }
+.lp-concl-pick.is-alt { padding-top: 14px; padding-bottom: 14px; }
+.lp-concl-pick.is-alt img, .lp-concl-pick.is-alt .lp-concl-photo { width: 52px; height: 52px; }
+.lp-concl-pick.is-alt b { font-size: 17px; }
+.lp-concl-pick.is-alt .lp-concl-rank { color: var(--lp-muted); }
+/* Banderas de nacionalidad en la tabla del scouting bruto */
+.lp-who-line .lp-neto-flags { margin-left: 8px; gap: 4px; vertical-align: -2px; }
+.lp-who-line .lp-neto-flag .fi { width: 20px; height: 15px; }
+.lp-bp-meta .lp-meta-flag { margin-left: 6px; }

@@ -7,7 +7,7 @@ import { updateScoutBruto, updateScoutNeto, updateScoutNetoMetrics } from '../ut
 import { PresetBar } from './Informe';
 import { Editable, useEditMode } from './Editable';
 import { SectionHead } from './SectionHead';
-import { LeagueLabel, PlayerPhoto } from './PlayerBits';
+import { CountryFlags as Flags, LeagueLabel, PlayerPhoto } from './PlayerBits';
 
 const tier = (percentile: number | null) =>
   percentile === null ? 'none' : percentile >= 80 ? 'elite' : percentile >= 60 ? 'good' : percentile >= 40 ? 'average' : 'low';
@@ -59,47 +59,6 @@ function NetoMetricPicker({ report, onClose }: { report: ScoutReport; onClose: (
 
 /** Un dato del meta es un país si no tiene números y se reconoce como tal ("Argentina", "Uruguay"). */
 const countryOf = (part: string) => (/\d/.test(part) ? null : getCountryCode(part.trim()));
-
-function Flags({ list, onChange }: { list: ContextNationality[]; onChange: (next: ContextNationality[]) => void }) {
-  const edit = useEditMode();
-  const [text, setText] = useState('');
-  const add = () => {
-    const typed = text.trim();
-    if (!typed) return;
-    const code = getCountryCode(typed);
-    if (code === 'un') {
-      toast.error(`No reconozco "${typed}". Probá con el país en español o su código (uy).`);
-      return;
-    }
-    if (!list.some((item) => item.code === code)) {
-      onChange([...list, { code, name: typed.length <= 3 ? typed.toUpperCase() : typed.charAt(0).toUpperCase() + typed.slice(1) }]);
-    }
-    setText('');
-  };
-  if (!edit && list.length === 0) return null;
-  return (
-    <span className="lp-neto-flags">
-      {list.map((item) => (
-        <span key={item.code} className="lp-neto-flag" title={item.name}>
-          <span className={`fi fi-${item.code}`} />
-          {edit && (
-            <button type="button" title={`Sacar ${item.name}`} onClick={() => onChange(list.filter((other) => other.code !== item.code))}><X /></button>
-          )}
-        </span>
-      ))}
-      {edit && (
-        <input
-          className="lp-neto-flag-add"
-          value={text}
-          placeholder="+ país"
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
-          onBlur={add}
-        />
-      )}
-    </span>
-  );
-}
 
 function NetoCard({ report, row, pick, index, total }: { report: ScoutReport; row: BrutoRow; pick: NetoPick; index: number; total: number }) {
   const edit = useEditMode();

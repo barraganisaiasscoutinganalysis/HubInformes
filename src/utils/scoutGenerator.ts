@@ -99,6 +99,8 @@ export interface InjuryRow {
   gamesMissed?: number | null;
 }
 
+export interface ConclusionPick { key: string; reason: string; group?: 'final' | 'alt' }
+
 export interface ScoutReportPlayer {
   id: string;
   name: string;
@@ -396,7 +398,8 @@ export interface ScoutReport {
   /** Estilo de gráfico con el que abre la comparativa (el club igual puede cambiarlo). */
   compareStyle?: 'bars' | 'dots' | 'pizza' | 'duel';
   /** Cierre del informe: conclusión del analista y jugadores recomendados en orden. */
-  conclusion?: { subtitle?: string; text: string; picks: { key: string; reason: string }[] };
+  /** picks: group 'alt' = alternativas analizadas; sin group = selección final. */
+  conclusion?: { subtitle?: string; text: string; picks: ConclusionPick[] };
   /** Aviso al pie sobre los videos y los créditos de sus autores. */
   disclaimer?: { text?: string; credits?: string[] };
   /** Última publicación en el hub del dashboard (el link no cambia al volver a publicar). */

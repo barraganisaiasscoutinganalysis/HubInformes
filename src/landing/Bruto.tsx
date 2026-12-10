@@ -6,7 +6,7 @@ import { BRUTO_FIXED_COLUMNS, setScoutBruto, updateScoutBruto, updateScoutNeto }
 import { findClubCrest } from '../utils/dashCrests';
 import { Editable, RowTools, useEditMode } from './Editable';
 import { SectionHead } from './SectionHead';
-import { LeagueLabel, MetaWithFlags, PlayerPhoto } from './PlayerBits';
+import { CountryFlags, LeagueLabel, metaWithoutCountries, PlayerPhoto, rowNationalities } from './PlayerBits';
 import { leagueFlag } from '../utils/leagueFlag';
 
 /** Mismo criterio de colores que la tabla del dashboard. */
@@ -160,7 +160,12 @@ function PhoneList({ table, inNeto, showMinutes, showScore }: { table: BrutoTabl
               {row.photo ? <img className="lp-photo" src={row.photo} alt="" /> : <span className="lp-photo is-empty" />}
               <span className="lp-bp-who">
                 <strong>{row.name}</strong>
-                {row.meta && <span className="lp-bp-meta"><MetaWithFlags meta={row.meta} /></span>}
+                {row.meta && (
+                  <span className="lp-bp-meta">
+                    {[row.meta.split(' · ')[0], metaWithoutCountries(row.meta.split(' · ').slice(1).join(' · '))].filter(Boolean).join(' · ')}
+                    {rowNationalities(row).map((n) => <span key={n.code} className={`fi fi-${n.code} lp-meta-flag`} title={n.name} />)}
+                  </span>
+                )}
                 {(club || league) && (
                   <span className="lp-bp-team">
                     {row.crest && <img src={row.crest} alt="" />}
@@ -285,7 +290,22 @@ export function Bruto({ report }: { report: ScoutReport }) {
                       <div className="lp-who">
                         <PlayerPhoto className="lp-photo" src={row.photo} onChange={(photo) => change((t) => ({ ...t, rows: t.rows.map((r) => (r.key === row.key ? { ...r, photo } : r)) }))} />
                         <div className="lp-who-text">
-                          <div className="lp-who-line"><strong>{row.name}</strong><span><MetaWithFlags meta={row.meta} /></span></div>
+                          <div className="lp-who-line"><strong>{row.name}</strong><span>{(() => {
+                            // El puesto es lo primero del meta: se edita acá y el scouting neto lo sigue.
+                            // Las nacionalidades van como banderas y se agregan o sacan como en el neto.
+                            const [position = '', ...rest] = row.meta.split(' · ');
+                            const details = metaWithoutCountries(rest.join(' · '));
+                            const setRow = (patch: Partial<BrutoRow>) => change((t) => ({ ...t, rows: t.rows.map((r) => (r.key === row.key ? { ...r, ...patch } : r)) }));
+                            return (
+                              <>
+                                {edit
+                                  ? <Editable className="lp-who-pos" value={position} placeholder="Puesto" onChange={(next) => setRow({ meta: [next.trim(), ...rest].filter(Boolean).join(' · ') })} />
+                                  : position}
+                                {details && <>{' · '}{details}</>}
+                                <CountryFlags list={rowNationalities(row)} onChange={(nationalities) => setRow({ nationalities })} />
+                              </>
+                            );
+                          })()}</span></div>
                           <TeamLine row={row} onChange={(patch) => change((t) => ({ ...t, rows: t.rows.map((r) => (r.key === row.key ? { ...r, ...patch } : r)) }))} />
                           {(edit || row.note) && (
                             <Editable
