@@ -463,7 +463,7 @@ function CompetitionCards({ sheet, crestOf }: { sheet: PlayerSheet; crestOf: (na
         return (
           <div key={`${s.tournamentId}-${s.seasonId}`} className="inf-comp" data-tier={ratingTier(st.rating)}>
             <div className="inf-comp-head">
-              <ClubCrest src={crestOf(s.team)} name={s.team || s.competition} />
+              <ClubCrest src={crestOf(s.team || s.competition)} name={s.team || s.competition} />
               <div className="inf-comp-title">
                 <b>{s.competition}</b>
                 <span>{[s.season, s.team].filter(Boolean).join(' · ')}</span>
