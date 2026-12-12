@@ -155,6 +155,50 @@ const competitionLabel = (stats: Stats) => `${stats.competition} ${stats.season.
 /** "DEFENSOR" → "Defensor" (textos guardados todo en mayúsculas). */
 const niceCase = (text?: string | null) => (text && text === text.toUpperCase() && /[A-ZÁÉÍÓÚÑ]{2}/.test(text) ? text.charAt(0) + text.slice(1).toLowerCase() : text || '');
 
+
+/** Nombres de Transfermarkt (en inglés) → español. */
+const INJURY_ES: Record<string, string> = {
+  'muscular problems': 'Problemas musculares', 'muscle injury': 'Lesión muscular', strain: 'Distensión muscular',
+  'torn muscle fibre': 'Desgarro muscular', 'torn muscle fiber': 'Desgarro muscular', 'muscle fatigue': 'Fatiga muscular',
+  'hamstring injury': 'Lesión en el isquiotibial', 'thigh problems': 'Molestias en el muslo', 'thigh muscle strain': 'Distensión en el muslo',
+  'groin injury': 'Lesión en la ingle', 'groin strain': 'Distensión en la ingle', 'adductor problems': 'Molestias en el aductor',
+  'calf injury': 'Lesión en el gemelo', 'calf problems': 'Molestias en el gemelo', 'knee injury': 'Lesión de rodilla',
+  'knee problems': 'Molestias en la rodilla', 'ankle injury': 'Lesión de tobillo', 'ankle problems': 'Molestias en el tobillo',
+  'sprained ankle': 'Esguince de tobillo', 'foot injury': 'Lesión en el pie', 'back injury': 'Lesión en la espalda',
+  'back problems': 'Molestias en la espalda', 'shoulder injury': 'Lesión en el hombro', 'hip problems': 'Molestias en la cadera',
+  'cruciate ligament tear': 'Rotura de ligamento cruzado', 'cruciate ligament injury': 'Lesión de ligamento cruzado',
+  'meniscus injury': 'Lesión de menisco', 'torn ligament': 'Rotura de ligamentos', 'ligament injury': 'Lesión de ligamentos',
+  'fracture': 'Fractura', 'broken foot': 'Fractura en el pie', 'concussion': 'Conmoción cerebral', bruise: 'Contusión',
+  knock: 'Golpe', 'dead leg': 'Golpe en el muslo', illness: 'Enfermedad', flu: 'Gripe', cold: 'Resfrío', 'covid-19': 'COVID-19',
+  'corona virus': 'COVID-19', 'unknown injury': 'Lesión sin especificar', injury: 'Lesión', surgery: 'Operación',
+};
+const injuryName = (raw?: string) => {
+  if (!raw) return 'Lesión';
+  const es = INJURY_ES[raw.trim().toLowerCase()];
+  return es || raw.charAt(0).toUpperCase() + raw.slice(1);
+};
+
+function InjuryItem({ injury }: { injury: PlayerSheet['injuries'][number] }) {
+  const from = injury.startDate ?? injury.from;
+  const until = injury.endDate ?? injury.until;
+  const days = injury.daysOut ?? injury.days;
+  const games = injury.gamesMissed ?? injury.games;
+  const detail = [
+    [from, until].filter(Boolean).join(' → '),
+    days ? `${days} ${days === 1 ? 'día' : 'días'}` : '',
+    games ? `${games} ${games === 1 ? 'partido' : 'partidos'} afuera` : '',
+  ].filter(Boolean).join(' · ');
+  return (
+    <li>
+      <div className="inf-injury-main">
+        <b>{injuryName(injury.injuryType ?? injury.type)}</b>
+        {(injury.club || injury.season) && <small>{[injury.club, injury.season].filter(Boolean).join(' · ')}</small>}
+      </div>
+      <span>{detail}</span>
+    </li>
+  );
+}
+
 /** "Argentina, Italia" → cada país con su bandera. */
 const splitNationalities = (text?: string) => (text || '').split(/\s*(?:,|\/|\||;|\s+y\s+|\s+-\s+)\s*/i).map((n) => n.trim()).filter(Boolean);
 
@@ -966,7 +1010,7 @@ function Career({ sheet, crestOf }: { sheet: PlayerSheet; crestOf: (name?: strin
         ) : (
           <ul className="inf-injuries">
             {sheet.injuries.map((inj, i) => (
-              <li key={i}><b>{inj.type || 'Lesión'}</b><span>{[inj.from, inj.until].filter(Boolean).join(' → ')}{inj.days ? ` · ${inj.days} días` : ''}</span></li>
+              <InjuryItem key={i} injury={inj} />
             ))}
           </ul>
         )}

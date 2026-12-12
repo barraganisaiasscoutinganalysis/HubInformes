@@ -307,7 +307,11 @@ export interface PlayerSheet {
   careerClubs: { clubName: string; period: string; matches: number; goals: number; assists: number; minutes: number; yellowCards: number; redCards: number }[];
   careerTitles: unknown[];
   trajectory: { id: string; season: string; date: string; fromClub: string; toClub: string; fee: string; transferType: string; marketValue: string }[];
-  injuries: { type?: string; from?: string; until?: string; days?: number; games?: number; season?: string }[];
+  /** Dos formatos: el viejo (type/from/until/days/games) y el de Transfermarkt (injuryType/startDate/…). */
+  injuries: {
+    type?: string; from?: string; until?: string; days?: number; games?: number; season?: string;
+    injuryType?: string; startDate?: string; endDate?: string; daysOut?: number; gamesMissed?: number; club?: string; severity?: string;
+  }[];
 }
 
 /** Informe completo de un jugador (sección 04). */
