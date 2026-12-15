@@ -802,3 +802,5 @@
   .lp .inf-dot-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .lp .inf-dot-head { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; }
 }
+
+.lp-toolbar button:disabled { opacity: 0.35; cursor: default; }

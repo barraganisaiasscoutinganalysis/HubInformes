@@ -500,7 +500,115 @@ const dirty = new Set<string>();
 /** Informes borrados en la app: no se vuelven a subir aunque sigan en el servidor un instante. */
 const removed = new Set<string>();
 
-function commit(next: ScoutReport[]) {
+/* ---------- Deshacer y rehacer ---------- */
+
+interface HistoryStep { id: string; before: ScoutReport; after: ScoutReport; at: number }
+const HISTORY_LIMIT = 200;
+let undoSteps: HistoryStep[] = [];
+let redoSteps: HistoryStep[] = [];
+/** No se deshacen: los pone la app, no quien edita. */
+const UNTRACKED = new Set(['id', 'createdAt', 'updatedAt', 'published']);
+
+const changedKeys = (a: object, b: object) => [...new Set([...Object.keys(a), ...Object.keys(b)])]
+  .filter((key) => !UNTRACKED.has(key) && (a as any)[key] !== (b as any)[key]);
+
+function remember(next: ScoutReport[]) {
+  const at = Date.now();
+  for (const after of next) {
+    const before = reports.find((item) => item.id === after.id);
+    if (!before || before === after || changedKeys(before, after).length === 0) continue;
+    redoSteps = redoSteps.filter((step) => step.id !== after.id);
+    const last = undoSteps[undoSteps.length - 1];
+    // Los campos que guardan letra por letra, y lo que cambia de a varios en un solo gesto, son un solo paso
+    const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
+    if (last && last.id === after.id && last.after === before && at - last.at < (typing ? 1000 : 40)) {
+      last.after = after;
+      last.at = at;
+    } else {
+      undoSteps = [...undoSteps, { id: after.id, before, after, at }].slice(-HISTORY_LIMIT);
+    }
+  }
+}
+
+/** Lleva de `from` a `to` solo los campos que cambiaron: lo que se haya guardado aparte no se pisa. */
+function patch<T extends object>(current: T, from: T, to: T): T {
+  const next: any = { ...current };
+  for (const key of changedKeys(from, to)) {
+    const value = (to as any)[key];
+    if (value === undefined) delete next[key];
+    else next[key] = value;
+  }
+  return next;
+}
+
+function patchReport(current: ScoutReport, from: ScoutReport, to: ScoutReport): ScoutReport {
+  const next = patch(current, from, to);
+  if (from.informes !== to.informes) {
+    const list = current.informes || [];
+    const inFrom = new Map((from.informes || []).map((inf) => [inf.id, inf]));
+    const inTo = new Set((to.informes || []).map((inf) => inf.id));
+    const merged = (to.informes || []).flatMap((inf) => {
+      const now = list.find((item) => item.id === inf.id);
+      const old = inFrom.get(inf.id);
+      if (!old) return [now || inf];
+      return now ? [patch(now, old, inf)] : [];
+    });
+    next.informes = [...merged, ...list.filter((inf) => !inTo.has(inf.id) && !inFrom.has(inf.id))];
+  }
+  return { ...next, updatedAt: now() };
+}
+
+const FIELD_NAMES: Record<string, string> = {
+  context: 'consigna y portada', bruto: 'scouting bruto', neto: 'scouting neto', netoMetrics: 'métricas del neto', fonts: 'fuentes',
+  metricPresets: 'presets', compareMetrics: 'comparativa', compareHidden: 'comparativa', compareStyle: 'comparativa', conclusion: 'conclusión',
+  disclaimer: 'aviso', players: 'jugadores', name: 'nombre', kind: 'tipo de informe',
+};
+const INFORME_FIELD_NAMES: Record<string, string> = {
+  overview: 'Primer paneo', metricsNote: 'Qué dicen las métricas', breakdown: 'Desglose', observation: 'Observación', videos: 'videos',
+  comparisonKeys: 'métricas de la Comparativa', dotKeys: 'métricas del gráfico', playerEdits: 'datos del jugador', crest: 'escudo',
+  clubCrests: 'escudos', sheet: 'ficha', roleLabel: 'rol', positionLabel: 'posición',
+};
+
+/** Qué se cambió, para decirlo en el aviso. */
+function describe({ before, after }: HistoryStep): string {
+  const keys = changedKeys(before, after);
+  if (keys.includes('informes')) {
+    const list = after.informes || [];
+    const gone = (before.informes || []).find((inf) => !list.some((item) => item.id === inf.id));
+    if (gone) return `informe de ${gone.sheet.player.name}`;
+    for (const inf of list) {
+      const old = (before.informes || []).find((item) => item.id === inf.id);
+      if (!old) return `informe de ${inf.sheet.player.name}`;
+      const key = old === inf ? undefined : changedKeys(old, inf)[0];
+      if (key) return `${INFORME_FIELD_NAMES[key] || 'cambio'} de ${inf.sheet.player.name}`;
+    }
+  }
+  return FIELD_NAMES[keys[0]] || 'último cambio';
+}
+
+function travel(id: string, back: boolean): string | null {
+  const steps = back ? undoSteps : redoSteps;
+  const step = [...steps].reverse().find((item) => item.id === id);
+  const current = reports.find((item) => item.id === id);
+  if (!step || !current) return null;
+  const rest = steps.filter((item) => item !== step);
+  // "at: 0": lo que se edite después no se junta con un paso ya deshecho
+  if (back) { undoSteps = rest; redoSteps = [...redoSteps, { ...step, at: 0 }]; } else { redoSteps = rest; undoSteps = [...undoSteps, { ...step, at: 0 }]; }
+  const next = patchReport(current, back ? step.after : step.before, back ? step.before : step.after);
+  commit(reports.map((item) => (item.id === id ? next : item)), false);
+  schedulePush(id);
+  return describe(step);
+}
+
+/** Deshace el último cambio de ese informe y devuelve qué era (null: no hay nada para deshacer). */
+export const undoScoutChange = (id: string) => travel(id, true);
+export const redoScoutChange = (id: string) => travel(id, false);
+export const canUndoScout = (id: string) => undoSteps.some((step) => step.id === id);
+export const canRedoScout = (id: string) => redoSteps.some((step) => step.id === id);
+
+/** `track`: se puede deshacer. Es falso en lo que trae o completa la app sola. */
+function commit(next: ScoutReport[], track = true) {
+  if (track && !isExportedView) remember(next);
   reports = next;
   version += 1;
   if (isExportedView) { listeners.forEach((listener) => listener()); return; }
@@ -599,7 +707,7 @@ export async function syncFromFiles(): Promise<void> {
     }
     // Conserva el orden de creación
     next.sort((x, y) => Date.parse(x.createdAt) - Date.parse(y.createdAt));
-    if (changed || next.length !== reports.length) commit(next);
+    if (changed || next.length !== reports.length) commit(next, false);
   } catch {
     // Sin servidor: sigue con la copia local
   } finally {
@@ -679,7 +787,7 @@ export function updateScoutDisclaimer(id: string, disclaimer: NonNullable<ScoutR
 }
 
 export function updateScoutPublished(id: string, published: NonNullable<ScoutReport['published']>) {
-  commit(reports.map((item) => (item.id === id ? { ...item, published } : item)));
+  commit(reports.map((item) => (item.id === id ? { ...item, published } : item)), false);
   schedulePush(id);
 }
 
@@ -688,10 +796,11 @@ export function updateScoutNeto(id: string, change: (neto: NetoPick[]) => NetoPi
   schedulePush(id);
 }
 
-export function updateScoutInforme(id: string, informeId: string, change: Partial<PlayerInforme>) {
+/** `auto`: lo completa la app sola (por ejemplo, un escudo), así que no entra en deshacer. */
+export function updateScoutInforme(id: string, informeId: string, change: Partial<PlayerInforme>, auto = false) {
   commit(reports.map((item) => (item.id === id
     ? { ...item, informes: (item.informes || []).map((inf) => (inf.id === informeId ? { ...inf, ...change } : inf)), updatedAt: now() }
-    : item)));
+    : item)), !auto);
   schedulePush(id);
 }
 

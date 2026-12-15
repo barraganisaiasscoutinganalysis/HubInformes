@@ -1,7 +1,9 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { Download, Eye, FolderOpen, ImagePlus, UploadCloud, Send, Loader2, Pencil, Plus, Trash2, Type, X } from 'lucide-react';
+import { Download, Eye, FolderOpen, ImagePlus, UploadCloud, Send, Loader2, Pencil, Plus, Redo2, Trash2, Type, Undo2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import {
+  canRedoScout,
+  canUndoScout,
   createScoutReport,
   deleteScoutReport,
   restoreScoutReport,
@@ -10,6 +12,8 @@ import {
   getScoutReports,
   getScoutReportsVersion,
   subscribeScoutReports,
+  undoScoutChange,
+  redoScoutChange,
   updateScoutContext,
 } from '../utils/scoutGenerator';
 import type { ScoutReport } from '../utils/scoutGenerator';
@@ -176,6 +180,44 @@ async function downloadHtml(report: ScoutReport) {
   return { name, size: blob.size };
 }
 
+function stepHistory(id: string, back: boolean) {
+  const what = back ? undoScoutChange(id) : redoScoutChange(id);
+  const text = what ? `${back ? 'Deshecho' : 'Rehecho'}: ${what}` : back ? 'No hay más cambios para deshacer.' : 'No hay nada para rehacer.';
+  toast(text, { id: 'historial', duration: 2500 });
+}
+
+/** Ctrl+Z deshace y Ctrl+Y (o Ctrl+Shift+Z) rehace. Mientras se escribe en un texto, manda el deshacer del navegador. */
+function useHistoryKeys(id: string | undefined, enabled: boolean) {
+  useEffect(() => {
+    if (!id || !enabled) return;
+    const isText = (el: Element | null): el is HTMLElement => el instanceof HTMLElement
+      && (el.isContentEditable || el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && !/^(checkbox|radio|range|color|file|button)$/.test(el.type)));
+    const textOf = (el: HTMLElement) => (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.value : el.innerText);
+    let start = { el: document.activeElement, text: isText(document.activeElement) ? textOf(document.activeElement) : '' };
+    const onFocus = (event: FocusEvent) => {
+      const el = event.target as Element;
+      if (isText(el)) start = { el, text: textOf(el) };
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const key = event.key.toLowerCase();
+      const back = key === 'z' && !event.shiftKey;
+      if (!back && key !== 'y' && key !== 'z') return;
+      const el = document.activeElement;
+      if (isText(el)) {
+        // Texto abierto pero sin tocar: se cierra y se deshace el cambio anterior
+        if (!back || start.el !== el || textOf(el) !== start.text) return;
+        el.blur();
+      }
+      event.preventDefault();
+      stepHistory(id, back);
+    };
+    document.addEventListener('focusin', onFocus);
+    window.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('focusin', onFocus); window.removeEventListener('keydown', onKey); };
+  }, [id, enabled]);
+}
+
 /** Barra para manejar los informes. Solo existe en la app local, no en el HTML que se manda. */
 function Toolbar({ reports, selected, onSelect, edit, onEdit }: {
   reports: ScoutReport[];
@@ -266,6 +308,13 @@ Cancelar: sumarlo como una copia aparte.`,
       {selected && <button type="button" onClick={remove} title="Borrar informe"><Trash2 /></button>}
       <span className="lp-toolbar-sep" />
       {selected && (
+        <>
+          <button type="button" disabled={!canUndoScout(selected.id)} onClick={() => stepHistory(selected.id, true)} title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><Undo2 /></button>
+          <button type="button" disabled={!canRedoScout(selected.id)} onClick={() => stepHistory(selected.id, false)} title="Rehacer (Ctrl+Y)" aria-label="Rehacer"><Redo2 /></button>
+        </>
+      )}
+      <span className="lp-toolbar-sep" />
+      {selected && (
         <button type="button" aria-pressed={fontsOpen} className={fontsOpen ? 'is-on' : undefined} onClick={() => { setFontsOpen((open) => !open); setDriveOpen(false); setPublishOpen(false); }} title="Cambiar las fuentes">
           <Type /><span>Fuentes</span>
         </button>
@@ -320,6 +369,7 @@ export function Landing() {
 
   const selected = (isExportedView ? reports[0] : reports.find((item) => item.id === selectedId) || reports[reports.length - 1]) || null;
   useFontLoader(selected?.fonts);
+  useHistoryKeys(selected?.id, edit && !isExportedView);
   const openInforme = hash.startsWith('#informe/') ? selected?.informes?.find((inf) => inf.id === decodeURIComponent(hash.slice(9))) : undefined;
   // Al volver, que baje a la sección de informes
   useEffect(() => {

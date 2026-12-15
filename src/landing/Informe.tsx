@@ -1239,7 +1239,7 @@ function VideoSection({ report, informe }: { report: ScoutReport; informe: Playe
 
   const remove = (video: InformeVideo) => {
     if (!window.confirm(`¿Sacar "${video.title || 'este video'}"?`)) return;
-    if (video.src.startsWith(`${VIDEO_API}/`)) void fetch(video.src, { method: 'DELETE' });
+    // El archivo queda en data/videos: si se deshace, el video vuelve a andar
     save(videos.filter((v) => v.id !== video.id));
   };
 
@@ -1386,7 +1386,7 @@ export function InformePage({ report, informe }: { report: ScoutReport; informe:
   // El escudo del club actual sale del catálogo del dashboard (una vez)
   useEffect(() => {
     if (informe.crest || informe.crestChecked || !edit) return;
-    void findClubCrest(p.club, p.league).then((crest) => updateScoutInforme(report.id, informe.id, { crest, crestChecked: true }));
+    void findClubCrest(p.club, p.league).then((crest) => updateScoutInforme(report.id, informe.id, { crest, crestChecked: true }, true));
   }, [informe.id, edit]);
   // Y los de los clubes de su carrera, también una vez por club
   useEffect(() => {
@@ -1400,7 +1400,7 @@ export function InformePage({ report, informe }: { report: ScoutReport; informe:
         const club = resolveClub(name, sheet);
         found[name] = (norm(club.name) === norm(p.club) && informe.crest) || (await findClubCrest(club.name, club.league)) || '';
       }
-      if (alive) updateScoutInforme(report.id, informe.id, { clubCrests: { ...informe.clubCrests, ...found } });
+      if (alive) updateScoutInforme(report.id, informe.id, { clubCrests: { ...informe.clubCrests, ...found } }, true);
     })();
     return () => { alive = false; };
   }, [informe.id, edit, informe.crest]);
