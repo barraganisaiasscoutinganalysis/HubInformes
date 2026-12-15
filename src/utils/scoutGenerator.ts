@@ -275,6 +275,15 @@ export interface SheetComparison {
   /** Todas las métricas comparadas (fichas nuevas del dashboard); `metrics` son las que eligió la ficha. */
   allMetrics?: SheetComparisonMetric[];
   everyone?: unknown;
+  /** Los jugadores con los que se lo compara, para el gráfico de puntos (fichas nuevas del dashboard). */
+  points?: SheetLeaguePoints;
+}
+
+/** Valores totales de la temporada, en el orden de `players`. */
+export interface SheetLeaguePoints {
+  playerId: number;
+  players: { id: number; name: string; team: string; minutes: number }[];
+  values: Record<string, (number | null)[]>;
 }
 
 /** Datos de la "Ficha de scouting" que exporta el dashboard (el JSON que va dentro del HTML). */
@@ -333,6 +342,9 @@ export const informePlayer = (informe: PlayerInforme): PlayerSheet['player'] => 
   return { ...informe.sheet.player, ...edits } as PlayerSheet['player'];
 };
 
+/** Los cuatro recuadros de la sección Desglose del informe. */
+export type BreakdownField = 'technical' | 'physical' | 'mental' | 'other';
+
 export interface PlayerInforme {
   id: string;
   /** Su fila en la tabla bruta, si está: de ahí salen la reseña del neto y la bandera. */
@@ -352,12 +364,20 @@ export interface PlayerInforme {
   playerEdits?: Partial<Record<PlayerEditField, string>>;
   /** Métricas de la sección Comparativa, en orden; si falta, las que trajo la ficha. */
   comparisonKeys?: string[];
+  /** Métricas del gráfico de puntos; si falta, las primeras de la Comparativa. */
+  dotKeys?: string[];
   /** Lo que dicen las etiquetas de la cabecera (si falta, el rol y la posición de la ficha). */
   roleLabel?: string;
   positionLabel?: string;
   /** Escudos de los clubes de su carrera, por nombre ('' = no está en el catálogo). */
   clubCrests?: Record<string, string>;
   videos?: InformeVideo[];
+  /** Primer paneo del jugador: va debajo de sus datos, antes de las secciones. */
+  overview?: string;
+  /** Conclusión de las métricas en palabras simples: va debajo de Comparativa y Juego. */
+  metricsNote?: string;
+  /** Desglose del jugador por aspectos, antes del Feedback. */
+  breakdown?: Partial<Record<BreakdownField, string>>;
   /** Lo que escribe el scout al final del informe. */
   observation: string;
   createdAt: string;

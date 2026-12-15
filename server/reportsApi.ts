@@ -21,6 +21,9 @@ const VIDEOS = '/api/ib-scout/videos';
 const EXPORT = '/api/ib-scout/export';
 const RESTORE = '/api/ib-scout/restore';
 const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+/** El dashboard publicado también puede mandar tablas, siempre que este programa esté abierto en la misma compu. */
+const WEB_ORIGINS = new Set(['https://ib-scout2.vercel.app']);
+const isAllowedOrigin = (origin: string) => LOCAL_ORIGIN.test(origin) || WEB_ORIGINS.has(origin);
 const fileFor = (id: string) => (/^[a-z0-9_-]{3,80}$/i.test(id) ? path.join(DIR, `${id}.json`) : null);
 
 const send = (res: ServerResponse, status: number, body: unknown) => {
@@ -65,10 +68,13 @@ export function reportsApi(): Plugin {
         const url = (req.url || '').split('?')[0];
         if (url !== CRESTS) return next();
         const origin = String(req.headers.origin || '');
-        if (origin && LOCAL_ORIGIN.test(origin)) {
+        if (origin && isAllowedOrigin(origin)) {
           res.setHeader('Access-Control-Allow-Origin', origin);
           res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
           res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+          res.setHeader('Vary', 'Origin');
+          // Chrome pide permiso explícito para que una web hable con un programa de la compu
+          if (req.headers['access-control-request-private-network']) res.setHeader('Access-Control-Allow-Private-Network', 'true');
         } else if (origin) {
           return send(res, 403, { success: false, error: 'Origen no permitido.' });
         }
@@ -97,10 +103,13 @@ export function reportsApi(): Plugin {
         const url = (req.url || '').split('?')[0];
         if (!url.startsWith(IMPORTS)) return next();
         const origin = String(req.headers.origin || '');
-        if (origin && LOCAL_ORIGIN.test(origin)) {
+        if (origin && isAllowedOrigin(origin)) {
           res.setHeader('Access-Control-Allow-Origin', origin);
           res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
           res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+          res.setHeader('Vary', 'Origin');
+          // Chrome pide permiso explícito para que una web hable con un programa de la compu
+          if (req.headers['access-control-request-private-network']) res.setHeader('Access-Control-Allow-Private-Network', 'true');
         } else if (origin) {
           return send(res, 403, { success: false, error: 'Origen no permitido.' });
         }

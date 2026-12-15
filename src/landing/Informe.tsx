@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Ban, Bookmark, Check, FileUp, ImageUp, Plus, Search, Shield, Trophy, X, Link as LinkIcon, RotateCcw, SlidersHorizontal, Trash2, Upload, UploadCloud, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import type { InformeVideo, MetricPresetScope, PlayerEditField, PlayerInforme, PlayerSheet, ScoutReport, SheetComparison, SheetComparisonMetric, SheetMetricStat } from '../utils/scoutGenerator';
+import type { BreakdownField, InformeVideo, MetricPresetScope, PlayerEditField, PlayerInforme, PlayerSheet, ScoutReport, SheetComparison, SheetComparisonMetric, SheetMetricStat } from '../utils/scoutGenerator';
 import { informePlayer, parseSheetHtml, removeScoutInforme, updateScoutInforme, updateScoutNeto, updateScoutPresets, upsertScoutInformeFromSheet } from '../utils/scoutGenerator';
 import { getCountryCode } from '../utils/countryFlags';
 import { isLocalVideo, uploadVideoToDrive, useDrive } from '../utils/drive';
@@ -13,6 +13,8 @@ import { leagueFlag } from '../utils/leagueFlag';
 import { LeagueLabel } from './PlayerBits';
 import { Editable, useEditMode } from './Editable';
 import { SectionHead } from './SectionHead';
+import { MetricHelp } from './MetricHelp';
+import { DotPlots, MAX_DOT_METRICS } from './DotPlots';
 
 /* ---------- Formato ---------- */
 
@@ -71,7 +73,10 @@ const LABELS: Record<string, string> = {
   ballRecovery: 'Balones recuperados',
   tacklesWon: 'Entradas ganadas',
   tacklesWonPercentage: '% Entradas ganadas',
+  // blockedShots cambia de significado según la liga: ver blocksAreDefensive
   blockedShots: 'Tiros bloqueados',
+  ownBlockedShots: 'Remates propios bloqueados',
+  outfielderBlocks: 'Remates rivales bloqueados',
   errorLeadToShot: 'Errores que terminan en remate',
   ownGoals: 'Goles en contra',
   successfulDribblesPercentage: '% Regates exitosos',
@@ -145,8 +150,16 @@ function mainStats(sheet: PlayerSheet): Stats | undefined {
   return [...sheet.sofascoreStats].sort((a, b) => (b.statistics.minutesPlayed || 0) - (a.statistics.minutesPlayed || 0))[0];
 }
 
+/**
+ * En las ligas con datos completos, blockedShots son los remates PROPIOS que bloqueó un rival
+ * (al arco + desviados + bloqueados = remates) y los que bloqueó el jugador vienen en outfielderBlocks.
+ * En las que traen pocos datos (Uruguay, ascenso, reservas) no hay desviados y blockedShots ya es el defensivo.
+ */
+const blocksAreDefensive = (stats?: Stats) => stats?.statistics.shotsOffTarget == null;
+
+/** La comparación de esa misma temporada: la de otro año no sirve, los percentiles serían de otros números. */
 const comparisonFor = (sheet: PlayerSheet, stats?: Stats) =>
-  stats ? sheet.leagueComparisons.find((c) => c.playerFound && c.tournamentId === stats.tournamentId) : undefined;
+  stats ? sheet.leagueComparisons.find((c) => c.playerFound && c.tournamentId === stats.tournamentId && c.seasonId === stats.seasonId) : undefined;
 
 const competitionLabel = (stats: Stats) => `${stats.competition} ${stats.season.match(/\d{4}/)?.[0] || ''}`.trim();
 
@@ -356,7 +369,11 @@ function CrestPicker({ club, current, preferred, onPick, onClose }: {
 }
 
 /** Tarjeta de métrica: valor, percentil y barra. La usan la comparativa y los bloques de juego. */
-function Tile({ label, percentile, value, unit, foot, badge, extra }: {
+function Tile({ metric, name, lowerIsBetter, label, percentile, value, unit, foot, badge, extra }: {
+  /** Clave y nombre de la métrica: de ahí sale la explicación que aparece al pasar el mouse. */
+  metric: string;
+  name: string;
+  lowerIsBetter?: boolean;
   label: React.ReactNode;
   percentile?: number | null;
   value: string;
@@ -366,10 +383,18 @@ function Tile({ label, percentile, value, unit, foot, badge, extra }: {
   extra?: React.ReactNode;
 }) {
   return (
-    <div className="inf-tile" data-tier={tier(percentile)}>
+    <MetricHelp
+      as="div"
+      className="inf-tile"
+      data-tier={tier(percentile)}
+      metric={metric}
+      name={name}
+      lowerIsBetter={lowerIsBetter}
+      note={percentile == null ? undefined : percentile >= 100 ? 'P100: es el mejor de su puesto en la liga.' : `P${percentile}: le va mejor que al ${percentile}% de los jugadores de su puesto en la liga.`}
+    >
       <div className="inf-tile-top">
         <span className="inf-tile-label">{label}</span>
-        {percentile != null && <span className="inf-tile-rank" title="Percentil frente a los defensores de la liga">P{percentile}</span>}
+        {percentile != null && <span className="inf-tile-rank">P{percentile}</span>}
       </div>
       <div className="inf-tile-value"><b>{value}</b>{unit && <small>{unit}</small>}</div>
       <div className={`inf-tile-meter${percentile == null ? ' is-empty' : ''}`}><i style={{ width: `${percentile ?? 0}%` }} /></div>
@@ -380,7 +405,7 @@ function Tile({ label, percentile, value, unit, foot, badge, extra }: {
         </div>
       )}
       {extra}
-    </div>
+    </MetricHelp>
   );
 }
 
@@ -578,11 +603,74 @@ function ComparisonPicker({ metrics, selected, onChange, onClose, onReset, parti
   );
 }
 
-function ComparisonBars({ comparison, report, informe }: { comparison: SheetComparison; report: ScoutReport; informe: PlayerInforme }) {
+/** Con qué métricas arranca el gráfico de puntos: las que mejor muestran cómo juega alguien de su puesto. */
+const DOT_DEFAULTS: Record<string, string[]> = {
+  G: ['saves', 'goalsPrevented', 'cleanSheet', 'goalsConceded', 'accurateLongBalls'],
+  D: ['tackles', 'interceptions', 'clearances', 'ballRecovery', 'aerialDuelsWon', 'totalDuelsWon', 'accuratePasses'],
+  M: ['keyPasses', 'successfulDribbles', 'bigChancesCreated', 'accuratePasses', 'totalShots', 'tackles'],
+  F: ['goals', 'totalShots', 'successfulDribbles', 'keyPasses', 'shotsOnTarget'],
+};
+
+type ComparisonView = 'dots' | 'percentiles';
+
+/** "2026" → 2026 · "26/27" → 2026,5: una temporada cruzada termina después que la del año en que empieza. */
+const seasonOrder = (season: string) => {
+  const split = season.match(/(\d{2,4})\s*\/\s*\d{2,4}/);
+  const year = Number(split?.[1] ?? season.match(/\d{4}/)?.[0] ?? 0);
+  return (year && year < 100 ? 2000 + year : year) + (split ? 0.5 : 0);
+};
+
+/** Comparativa: se ve el gráfico o los percentiles, y solo los años elegidos (al abrir, el último). */
+function Comparisons({ report, informe }: { report: ScoutReport; informe: PlayerInforme }) {
+  const found = informe.sheet.leagueComparisons.filter((c) => c.playerFound);
+  const seasons = [...new Set(found.map((c) => c.season))].sort((a, b) => seasonOrder(b) - seasonOrder(a));
+  const [chosen, setChosen] = useState<string[] | null>(null);
+  const [view, setView] = useState<ComparisonView>('dots');
+  const kept = (chosen ?? []).filter((season) => seasons.includes(season));
+  const active = kept.length ? kept : seasons.slice(0, 1);
+  // Siempre queda al menos un año a la vista
+  const toggle = (season: string) => {
+    const next = active.includes(season) ? active.filter((s) => s !== season) : [...active, season];
+    if (next.length) setChosen(next);
+  };
+  const visible = found.filter((c) => active.includes(c.season)).sort((a, b) => seasonOrder(b.season) - seasonOrder(a.season));
+  const hasDots = found.some((c) => c.points);
+  const shownView: ComparisonView = hasDots ? view : 'percentiles';
+  const guided = visible.find((c) => !c.points || shownView === 'percentiles');
+  return (
+    <>
+      {(hasDots || seasons.length > 1) && (
+        <div className="inf-comp-controls">
+          {hasDots && (
+            <div className="inf-toggle" role="group" aria-label="Cómo ver la comparativa">
+              <button type="button" aria-pressed={shownView === 'dots'} onClick={() => setView('dots')}>Gráfico</button>
+              <button type="button" aria-pressed={shownView === 'percentiles'} onClick={() => setView('percentiles')}>Percentiles</button>
+            </div>
+          )}
+          {seasons.length > 1 && (
+            <div className="inf-comp-seasons">
+              <span>Temporadas</span>
+              <div className="inf-toggle" role="group" aria-label="Temporadas a la vista">
+                {seasons.map((season) => (
+                  <button key={season} type="button" aria-pressed={active.includes(season)} onClick={() => toggle(season)}>{season || 'Sin fecha'}</button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+      {guided && <PercentileGuide group={(POSITION_PLURAL[guided.position] || 'jugadores').toLowerCase()} minMinutes={guided.minMinutes} />}
+      {visible.map((c) => <ComparisonBars key={`${c.tournamentId}-${c.seasonId}`} comparison={c} view={c.points ? shownView : 'percentiles'} report={report} informe={informe} />)}
+    </>
+  );
+}
+
+function ComparisonBars({ comparison, view, report, informe }: { comparison: SheetComparison; view: ComparisonView; report: ScoutReport; informe: PlayerInforme }) {
   const edit = useEditMode();
   const [scale, setScale] = useState<'per90' | 'total'>('per90');
   const [picking, setPicking] = useState(false);
   const all = allMetricsOf(comparison);
+  const stats = informe.sheet.sofascoreStats.find((s) => s.tournamentId === comparison.tournamentId && s.seasonId === comparison.seasonId);
   const selected = informe.comparisonKeys ?? comparison.metrics.map((m) => m.key);
   const save = (keys: string[] | undefined) => updateScoutInforme(report.id, informe.id, { comparisonKeys: keys });
   const rows = selected
@@ -591,6 +679,19 @@ function ComparisonBars({ comparison, report, informe }: { comparison: SheetComp
   const ranked = rows.map((m) => m[scale]?.percentile).filter((v): v is number => v != null);
   const avg = ranked.length ? Math.round(ranked.reduce((a, b) => a + b, 0) / ranked.length) : null;
   const above = ranked.filter((v) => v >= 60).length;
+  const shownKey = (key: string) => key !== 'blockedShots' ? key : blocksAreDefensive(stats) ? 'outfielderBlocks' : 'ownBlockedShots';
+  const points = comparison.points;
+  const hasDot = (key: string) => all.some((m) => m.key === key && m.per90?.playerValue != null);
+  const dotKeys = informe.dotKeys ?? [...new Set([...(DOT_DEFAULTS[comparison.position] || []), ...rows.map((m) => m.key)])].filter(hasDot).slice(0, 5);
+  const saveDots = (keys: string[] | undefined) => {
+    if (keys && keys.length > MAX_DOT_METRICS) { toast(`El gráfico lleva hasta ${MAX_DOT_METRICS} métricas: sacá una para sumar otra.`); return; }
+    updateScoutInforme(report.id, informe.id, { dotKeys: keys });
+  };
+  const dotMetrics = dotKeys
+    .map((key) => all.find((m) => m.key === key))
+    .filter((m): m is SheetComparisonMetric => Boolean(m))
+    .map((m) => ({ ...m, shown: shownKey(m.key), label: labelOf(shownKey(m.key)) }));
+  const dots = view === 'dots';
   return (
     <div className="inf-card">
       <div className="inf-card-head">
@@ -598,7 +699,7 @@ function ComparisonBars({ comparison, report, informe }: { comparison: SheetComp
         <div className="inf-card-tools">
           {edit && (
             <button type="button" className="ed-chip" onClick={() => setPicking(!picking)}>
-              <SlidersHorizontal /><span>Elegir métricas</span>
+              <SlidersHorizontal /><span>{dots ? 'Elegir métricas del gráfico' : 'Elegir métricas'}</span>
             </button>
           )}
           <div className="inf-toggle" role="group" aria-label="Escala">
@@ -607,7 +708,10 @@ function ComparisonBars({ comparison, report, informe }: { comparison: SheetComp
           </div>
         </div>
       </div>
-      {edit && picking && (
+      {edit && picking && dots && (
+        <ComparisonPicker metrics={all} selected={dotKeys} onChange={saveDots} onReset={() => saveDots(undefined)} onClose={() => setPicking(false)} partial={false} />
+      )}
+      {edit && picking && !dots && (
         <ComparisonPicker
           metrics={all}
           selected={selected}
@@ -618,31 +722,54 @@ function ComparisonBars({ comparison, report, informe }: { comparison: SheetComp
           top={<PresetBar report={report} scope="comparison" selected={selected} onApply={save} labelOf={labelOf} />}
         />
       )}
-      <div className="inf-kpis">
-        <div><span>{POSITION_PLURAL[comparison.position] || 'Jugadores'} comparados</span><b>{comparison.sampleSize}</b><small>con {comparison.minMinutes.toLocaleString('es-AR')}+ minutos</small></div>
-        <div data-tier={tier(avg)}><span>Percentil promedio</span><b>{avg != null ? `P${avg}` : '—'}</b><small>en {ranked.length} métricas</small></div>
-        <div><span>Por encima del 60</span><b>{above}<em>/{ranked.length}</em></b><small>métricas destacadas</small></div>
-      </div>
-      <div className="inf-tiles">
-        {rows.map((m) => {
-          const stat = m[scale] as SheetMetricStat;
-          const per90 = scale === 'per90' && !m.isRate;
-          return (
-            <Tile
-              key={m.key}
-              label={<>{labelOf(m.key)}{m.lowerIsBetter && <em className="inf-tile-hint"> · menos es mejor</em>}</>}
-              percentile={stat.percentile}
-              value={fmt(stat.playerValue, m.key, per90)}
-              unit={per90 ? '/ 90' : undefined}
-              foot={`Prom. ${fmt(stat.average, m.key, per90)}`}
-              badge={stat.rank != null ? `${stat.rank}º de ${stat.count}` : undefined}
-              extra={stat.leader && (
-                <div className="inf-tile-leader">Líder: <b>{stat.leader.name}</b> · {fmt(stat.leader.value, m.key, per90)}</div>
-              )}
-            />
-          );
-        })}
-      </div>
+      {!points && edit && (
+        <p className="inf-dots-missing">Para ver el gráfico de puntos de esta liga, descargá la ficha de nuevo del dashboard y soltala en Informes.</p>
+      )}
+      {dots && points ? (
+        <div className="inf-dots">
+          <DotPlots
+            points={points}
+            minMinutes={comparison.minMinutes}
+            per90={scale === 'per90'}
+            metrics={dotMetrics}
+            playerName={informe.sheet.player.name}
+            group={(POSITION_PLURAL[comparison.position] || 'jugadores').toLowerCase()}
+            format={fmt}
+          />
+        </div>
+      ) : (
+        <>
+          <div className="inf-kpis">
+            <div><span>{POSITION_PLURAL[comparison.position] || 'Jugadores'} comparados</span><b>{comparison.sampleSize}</b><small>con {comparison.minMinutes.toLocaleString('es-AR')}+ minutos</small></div>
+            <div data-tier={tier(avg)}><span>Percentil promedio</span><b>{avg != null ? `P${avg}` : '—'}</b><small>en {ranked.length} métricas</small></div>
+            <div><span>Por encima del 60</span><b>{above}<em>/{ranked.length}</em></b><small>métricas destacadas</small></div>
+          </div>
+          <div className="inf-tiles">
+            {rows.map((m) => {
+              const stat = m[scale] as SheetMetricStat;
+              const per90 = scale === 'per90' && !m.isRate;
+              const shown = shownKey(m.key);
+              return (
+                <Tile
+                  key={m.key}
+                  metric={shown}
+                  name={labelOf(shown)}
+                  lowerIsBetter={m.lowerIsBetter}
+                  label={<>{labelOf(shown)}{m.lowerIsBetter && <em className="inf-tile-hint"> · menos es mejor</em>}</>}
+                  percentile={stat.percentile}
+                  value={fmt(stat.playerValue, m.key, per90)}
+                  unit={per90 ? '/ 90' : undefined}
+                  foot={`Prom. ${fmt(stat.average, m.key, per90)}`}
+                  badge={stat.rank != null ? `${stat.rank}º de ${stat.count}` : undefined}
+                  extra={stat.leader && (
+                    <div className="inf-tile-leader">Líder: <b>{stat.leader.name}</b> · {fmt(stat.leader.value, m.key, per90)}</div>
+                  )}
+                />
+              );
+            })}
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -660,7 +787,7 @@ const CATALOG: { group: string; items: TileDef[] }[] = [
       { key: 'tackles' },
       { key: 'tacklesWon', label: 'Entradas ganadas', pct: 'tacklesWonPercentage' },
       { key: 'ballRecovery' },
-      { key: 'blockedShots' },
+      { key: 'outfielderBlocks' },
       { key: 'possessionWonAttThird', label: 'Recuperaciones en campo rival' },
       { key: 'defensiveContributions', label: 'Acciones defensivas' },
       { key: 'aerialDuelsWon', pct: 'aerialDuelsWonPercentage' },
@@ -724,7 +851,7 @@ const BLOCKS: { id: BlockId; title: string; defaults: string[] }[] = [
   {
     id: 'defense',
     title: 'Juego defensivo',
-    defaults: ['clearances', 'interceptions', 'tackles', 'ballRecovery', 'blockedShots', 'aerialDuelsWon', 'groundDuelsWon', 'totalDuelsWon', 'dribbledPast', 'errorLeadToShot', 'fouls'],
+    defaults: ['clearances', 'interceptions', 'tackles', 'ballRecovery', 'outfielderBlocks', 'aerialDuelsWon', 'groundDuelsWon', 'totalDuelsWon', 'dribbledPast', 'errorLeadToShot', 'fouls'],
   },
   {
     id: 'ball',
@@ -738,10 +865,11 @@ const tileLabel = (d: TileDef) => d.label || labelOf(d.key);
 /** Valores cada 90' de la competencia elegida, con percentil donde la liga lo tiene. */
 function Tiles({ stats, comparison, keys }: { stats: Stats; comparison?: SheetComparison; keys: string[] }) {
   const minutes = stats.statistics.minutesPlayed || 0;
+  const sourceOf = (key: string) => (key === 'outfielderBlocks' && blocksAreDefensive(stats) ? 'blockedShots' : key);
   const tiles = keys.map((k) => ALL_TILES.get(k) || { key: k }).filter(({ key }) => {
-    if (stats.statistics[key] == null) return false;
+    if (stats.statistics[sourceOf(key)] == null) return false;
     // Si la liga no mide ese dato (viene vacío en la comparación), el 0 no significa nada
-    const inLeague = allMetricsOf(comparison).find((m) => m.key === key);
+    const inLeague = allMetricsOf(comparison).find((m) => m.key === sourceOf(key));
     return !(inLeague && inLeague.per90?.playerValue == null);
   });
   if (tiles.length === 0 || minutes === 0) return <p className="inf-note">Sin datos de esta competencia.</p>;
@@ -749,14 +877,18 @@ function Tiles({ stats, comparison, keys }: { stats: Stats; comparison?: SheetCo
     <div className="inf-tiles">
       {tiles.map((def) => {
         const { key, pct } = def;
-        const total = Number(stats.statistics[key]);
+        const total = Number(stats.statistics[sourceOf(key)]);
+        const league = allMetricsOf(comparison).find((m) => m.key === sourceOf(key));
         const value = def.raw ? total : (total * 90) / minutes;
         const accuracy = pct && stats.statistics[pct] != null ? Number(stats.statistics[pct]) : null;
         return (
           <Tile
             key={key}
+            metric={key}
+            name={tileLabel(def)}
+            lowerIsBetter={league?.lowerIsBetter}
             label={tileLabel(def)}
-            percentile={allMetricsOf(comparison).find((m) => m.key === key)?.per90?.percentile}
+            percentile={league?.per90?.percentile}
             value={def.raw ? num(value, 1) : fmt(value, key, true)}
             unit={def.unit ? `${def.unit}${def.raw ? '' : ' / 90'}` : '/ 90'}
             foot={def.raw ? 'Máxima de la temporada' : `${def.unit === 'km' ? num(total, 1) : Math.round(total).toLocaleString('es-AR')} en total`}
@@ -843,7 +975,7 @@ function MetricPicker({ stats, selected, onChange, onClose, onReset, top }: {
           <span className="inf-picker-title">{group}</span>
           <div className="inf-picker-chips">
             {items.map((d) => {
-              const missing = stats.statistics[d.key] == null;
+              const missing = stats.statistics[d.key === 'outfielderBlocks' && blocksAreDefensive(stats) ? 'blockedShots' : d.key] == null;
               return (
                 <button
                   key={d.key}
@@ -879,7 +1011,8 @@ function StatBlocks({ report, informe }: { report: ScoutReport; informe: PlayerI
   const stats = options.find((s) => `${s.tournamentId}-${s.seasonId}` === chosen) || main;
   if (!stats) return null;
   const comparison = comparisonFor(sheet, stats);
-  const keysFor = (block: (typeof BLOCKS)[number]) => informe.tiles?.[block.id] ?? block.defaults;
+  // Las selecciones y presets guardados con blockedShots pasan al dato defensivo, que es el que se quería mostrar
+  const keysFor = (block: (typeof BLOCKS)[number]) => [...new Set((informe.tiles?.[block.id] ?? block.defaults).map((k) => (k === 'blockedShots' ? 'outfielderBlocks' : k)))];
   const save = (id: BlockId, keys: string[] | undefined) => {
     const tiles = { ...informe.tiles };
     if (keys) tiles[id] = keys; else delete tiles[id];
@@ -897,7 +1030,7 @@ function StatBlocks({ report, informe }: { report: ScoutReport; informe: PlayerI
       )}
       <p className="inf-note">
         Cada 90' en {competitionLabel(stats)} ({fmt(stats.statistics.minutesPlayed, 'minutes', false)} minutos).
-        {comparison ? ` La barra y la P marcan su percentil frente a los ${(POSITION_PLURAL[comparison.position] || 'jugadores').toLowerCase()} de la liga (ver «¿Qué es el percentil?» en Comparativa).` : ' Esta liga no tiene comparación cargada.'}
+        {comparison ? ` La barra y la P marcan su percentil frente a los ${(POSITION_PLURAL[comparison.position] || 'jugadores').toLowerCase()} de la liga (ver «¿Qué es el percentil?» en Comparativa).` : ' Esta temporada no tiene comparación con la liga.'}
       </p>
       {BLOCKS.map((block) => {
         const keys = keysFor(block);
@@ -1121,7 +1254,9 @@ function VideoSection({ report, informe }: { report: ScoutReport; informe: Playe
                 <div className="inf-video-frame">
                   {player.kind === 'video'
                     ? <FileVideo src={player.url} />
-                    : <iframe src={player.url} title={video.title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />}
+                    // La página del link compartido no manda referrer (así el token no se filtra), pero los
+                    // reproductores de Drive y YouTube quedan en negro sin él: acá va solo el dominio.
+                    : <iframe src={player.url} title={video.title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />}
                 </div>
                 <figcaption>
                   <div className="inf-video-head">
@@ -1194,6 +1329,38 @@ function ReportTabs({ items }: { items: { id: string; label: string }[] }) {
         </button>
       ))}
     </nav>
+  );
+}
+
+/* ---------- Desglose ---------- */
+
+const BREAKDOWN: { field: BreakdownField; title: string; placeholder: string }[] = [
+  { field: 'technical', title: 'Aspectos técnicos', placeholder: 'Control, pase, regate, definición, pierna menos hábil, juego aéreo…' },
+  { field: 'physical', title: 'Aspectos físicos', placeholder: 'Velocidad, potencia, resistencia, fuerza en el duelo, lesiones…' },
+  { field: 'mental', title: 'Aspectos mentales', placeholder: 'Toma de decisiones, concentración, carácter, reacción al error, trabajo sin la pelota…' },
+  { field: 'other', title: 'Otras observaciones', placeholder: 'Lo que no entra en los otros: contexto, adaptación, entorno, dudas por resolver…' },
+];
+
+/** Aspectos técnicos, físicos, mentales y otras observaciones. Los vacíos solo se ven al editar. */
+function Breakdown({ report, informe }: { report: ScoutReport; informe: PlayerInforme }) {
+  const edit = useEditMode();
+  return (
+    <div className="inf-breakdown">
+      {BREAKDOWN.filter(({ field }) => edit || informe.breakdown?.[field]).map(({ field, title, placeholder }) => (
+        <div key={field} className="inf-card inf-quote">
+          <div className="inf-card-head"><h3>{title}</h3></div>
+          <Editable
+            as="p"
+            className="inf-text"
+            multiline
+            rich
+            value={informe.breakdown?.[field] || ''}
+            placeholder={placeholder}
+            onChange={(text) => updateScoutInforme(report.id, informe.id, { breakdown: { ...informe.breakdown, [field]: text } })}
+          />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -1284,17 +1451,27 @@ export function InformePage({ report, informe }: { report: ScoutReport; informe:
       tab: 'Comparativa',
       title: 'Comparativa',
       sub: `Frente a los ${(POSITION_PLURAL[sheet.leagueComparisons.find((c) => c.playerFound)?.position || ''] || 'jugadores').toLowerCase()} de su liga`,
-      body: (() => {
-        const found = sheet.leagueComparisons.filter((c) => c.playerFound);
-        return (
-          <>
-            <PercentileGuide group={(POSITION_PLURAL[found[0]?.position] || 'jugadores').toLowerCase()} minMinutes={found[0]?.minMinutes} />
-            {found.map((c) => <ComparisonBars key={`${c.tournamentId}-${c.seasonId}`} comparison={c} report={report} informe={informe} />)}
-          </>
-        );
-      })(),
+      body: <Comparisons key={informe.id} report={report} informe={informe} />,
     }] : []),
-    { id: 'inf-juego', tab: 'Juego', title: 'Juego defensivo y con la pelota', body: <StatBlocks report={report} informe={informe} /> },
+    { id: 'inf-juego', tab: 'Juego', title: 'Juego defensivo y con la pelota', body: (
+      <>
+        <StatBlocks report={report} informe={informe} />
+        {(edit || informe.metricsNote) && (
+          <div className="inf-card inf-quote inf-overview">
+            <div className="inf-card-head"><h3>Qué dicen las métricas</h3></div>
+            <Editable
+              as="p"
+              className="inf-text"
+              multiline
+              rich
+              value={informe.metricsNote || ''}
+              placeholder="Explicá las métricas para alguien que no las conoce: en qué se destaca, dónde está flojo y qué significa eso en la cancha. Lo que va entre **dos asteriscos** queda resaltado."
+              onChange={(metricsNote) => updateScoutInforme(report.id, informe.id, { metricsNote })}
+            />
+          </div>
+        )}
+      </>
+    ) },
     ...(edit || informe.videos?.length ? [{
       id: 'inf-video',
       tab: 'Video',
@@ -1303,6 +1480,13 @@ export function InformePage({ report, informe }: { report: ScoutReport; informe:
       body: <VideoSection report={report} informe={informe} />,
     }] : []),
     { id: 'inf-carrera', tab: 'Carrera', title: 'Carrera', body: <Career sheet={sheet} crestOf={crestOf} /> },
+    ...(edit || Object.values(informe.breakdown || {}).some(Boolean) ? [{
+      id: 'inf-desglose',
+      tab: 'Desglose',
+      title: 'Desglose',
+      sub: 'El jugador, aspecto por aspecto',
+      body: <Breakdown report={report} informe={informe} />,
+    }] : []),
     {
       id: 'inf-feedback',
       tab: 'Feedback',
@@ -1411,6 +1595,20 @@ export function InformePage({ report, informe }: { report: ScoutReport; informe:
           </div>
           <Heatmap report={report} informe={informe} />
         </div>
+        {(edit || informe.overview) && (
+          <div className="inf-card inf-quote inf-overview">
+            <div className="inf-card-head"><h3>Primer paneo</h3></div>
+            <Editable
+              as="p"
+              className="inf-text"
+              multiline
+              rich
+              value={informe.overview || ''}
+              placeholder="Quién es el jugador en pocas líneas: perfil, cómo juega y por qué mirarlo. Lo que va entre **dos asteriscos** queda resaltado."
+              onChange={(overview) => updateScoutInforme(report.id, informe.id, { overview })}
+            />
+          </div>
+        )}
       </section>
 
       <ReportTabs items={[{ id: 'inf-ficha', label: 'Ficha' }, ...sections.map((s) => ({ id: s.id, label: s.tab }))]} />

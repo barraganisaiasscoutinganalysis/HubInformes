@@ -9,6 +9,7 @@ import { updateScoutCompare } from '../utils/scoutGenerator';
 import { useEditMode } from './Editable';
 import { PresetBar } from './Informe';
 import { SectionHead } from './SectionHead';
+import { MetricHelp, metricHelp } from './MetricHelp';
 
 /** Un color por jugador, en orden fijo (validado para daltónicos sobre el fondo oscuro). */
 const PLAYER_COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
@@ -103,7 +104,7 @@ function MetricChart({ col, players, tipBind }: { col: BrutoColumn; players: Pla
   const sorted = [...players].sort((a, b) => (pct(b.row.metrics[col.key]) ?? -1) - (pct(a.row.metrics[col.key]) ?? -1));
   return (
     <figure className="lp-cmp-card">
-      <figcaption><b>{col.label}</b>{col.lowerIsBetter && <span>Menos es mejor</span>}</figcaption>
+      <figcaption><MetricHelp metric={col.key} name={col.label} lowerIsBetter={col.lowerIsBetter} as="b">{col.label}</MetricHelp>{col.lowerIsBetter && <span>Menos es mejor</span>}</figcaption>
       <div className="lp-cmp-bars">
         {sorted.map((p, i) => {
           const cell = p.row.metrics[col.key];
@@ -140,7 +141,7 @@ function CompareTable({ players, columns }: { players: Player[]; columns: BrutoC
         <thead>
           <tr>
             <th scope="col">Jugador</th>
-            {columns.map((col) => <th key={col.key} scope="col">{col.label}</th>)}
+            {columns.map((col) => <th key={col.key} scope="col"><MetricHelp metric={col.key} name={col.label} lowerIsBetter={col.lowerIsBetter}>{col.label}</MetricHelp></th>)}
           </tr>
         </thead>
         <tbody>
@@ -210,7 +211,7 @@ function DotChart({ players, columns, tipBind }: { players: Player[]; columns: B
         const best = ranked[0];
         return (
           <div key={col.key} className="lp-cmp-dots-row">
-            <span className="lp-cmp-dots-label">{col.label}</span>
+            <MetricHelp metric={col.key} name={col.label} lowerIsBetter={col.lowerIsBetter} className="lp-cmp-dots-label">{col.label}</MetricHelp>
             <span className="lp-cmp-dots-track">
               {[25, 50, 75].map((n) => <i key={n} className={n === 50 ? 'is-mid' : undefined} style={{ left: `${n}%` }} />)}
               {/* El mejor va arriba de todo para que no lo tape otro punto */}
@@ -276,7 +277,7 @@ function PizzaChart({ p, columns, tipBind }: { p: Player; columns: BrutoColumn[]
           const vx = c + (Math.max(r, inner + 26) - 12) * Math.cos(mid);
           const vy = c + (Math.max(r, inner + 26) - 12) * Math.sin(mid);
           return (
-            <g key={col.key} {...tipBind(() => tipFor(p, col))}>
+            <g key={col.key} {...tipBind(() => { const tip = tipFor(p, col); const help = metricHelp(col.key); return help ? { ...tip, lines: [...tip.lines, help] } : tip; })}>
               <path d={slice(outer, a0, a1)} className="lp-cmp-pizza-bg" />
               {value != null && <path d={slice(Math.max(r, inner + 2), a0, a1)} fill={p.color} />}
               {value != null && <text x={vx} y={vy} className="lp-cmp-pizza-val" textAnchor="middle" dominantBaseline="central">{value}</text>}
@@ -333,7 +334,7 @@ function DuelChart({ players, columns, tipBind }: { players: Player[]; columns: 
             <span className="lp-cmp-duel-track is-left" {...tipBind(() => tipFor(left, col))}>
               {a != null && <span style={{ width: `${Math.max(a, 1.5)}%`, background: left.color }} />}
             </span>
-            <span className="lp-cmp-duel-label">{col.label}</span>
+            <MetricHelp metric={col.key} name={col.label} lowerIsBetter={col.lowerIsBetter} className="lp-cmp-duel-label">{col.label}</MetricHelp>
             <span className="lp-cmp-duel-track" {...tipBind(() => tipFor(right, col))}>
               {b != null && <span style={{ width: `${Math.max(b, 1.5)}%`, background: right.color }} />}
             </span>

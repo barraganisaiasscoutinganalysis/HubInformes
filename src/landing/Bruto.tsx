@@ -6,6 +6,7 @@ import { BRUTO_FIXED_COLUMNS, setScoutBruto, updateScoutBruto, updateScoutNeto }
 import { findClubCrest } from '../utils/dashCrests';
 import { Editable, RowTools, useEditMode } from './Editable';
 import { SectionHead } from './SectionHead';
+import { MetricHelp } from './MetricHelp';
 import { CountryFlags, LeagueLabel, metaWithoutCountries, PlayerPhoto, rowNationalities } from './PlayerBits';
 import { leagueFlag } from '../utils/leagueFlag';
 
@@ -194,7 +195,7 @@ function PhoneList({ table, inNeto, showMinutes, showScore }: { table: BrutoTabl
                   const pct = cell?.percentile ?? null;
                   return (
                     <div key={col.key} data-tier={tier(pct)}>
-                      <dt>{col.label}</dt>
+                      <dt><MetricHelp metric={col.key} name={col.label} lowerIsBetter={col.lowerIsBetter}>{col.label}</MetricHelp></dt>
                       <dd><b>{cell?.text ?? '—'}</b>{pct !== null && <sup>{pct}</sup>}</dd>
                     </div>
                   );
@@ -213,11 +214,11 @@ function PhoneList({ table, inNeto, showMinutes, showScore }: { table: BrutoTabl
 function ColumnHead({ col, className, onRemove }: { col: BrutoColumn; className: string; onRemove: () => void }) {
   const edit = useEditMode();
   return (
-    <th className={className} title={col.lowerIsBetter ? 'Menos es mejor' : undefined}>
+    <th className={className}>
       {edit && (
         <button type="button" className="lp-col-x" title={`Sacar la columna ${col.label}`} onClick={onRemove}><X /></button>
       )}
-      {col.label}
+      <MetricHelp metric={col.key} name={col.label} lowerIsBetter={col.lowerIsBetter}>{col.label}</MetricHelp>
     </th>
   );
 }

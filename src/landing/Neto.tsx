@@ -7,6 +7,7 @@ import { updateScoutBruto, updateScoutNeto, updateScoutNetoMetrics } from '../ut
 import { PresetBar } from './Informe';
 import { Editable, useEditMode } from './Editable';
 import { SectionHead } from './SectionHead';
+import { MetricHelp } from './MetricHelp';
 import { CountryFlags as Flags, LeagueLabel, PlayerPhoto } from './PlayerBits';
 
 const tier = (percentile: number | null) =>
@@ -154,7 +155,7 @@ function NetoCard({ report, row, pick, index, total }: { report: ScoutReport; ro
         <ul className="lp-neto-best">
           {cardMetrics(report, row).map(({ col, cell }) => (
             <li key={col.key} data-tier={tier(cell?.percentile ?? null)}>
-              <span>{col.label}</span>
+              <MetricHelp metric={col.key} name={col.label} lowerIsBetter={col.lowerIsBetter}>{col.label}</MetricHelp>
               <b>{cell?.text || '—'}</b>
               {cell?.percentile != null && <sup>{cell.percentile}</sup>}
             </li>
