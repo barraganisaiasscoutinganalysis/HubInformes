@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Ban, Bookmark, Check, FileUp, ImageUp, Plus, Sea
 import { toast } from 'sonner';
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { BreakdownField, InformeVideo, MetricPresetScope, PlayerEditField, PlayerInforme, PlayerSheet, ScoutReport, SheetComparison, SheetComparisonMetric, SheetMetricStat } from '../utils/scoutGenerator';
-import { informePlayer, parseSheetHtml, removeScoutInforme, updateScoutInforme, updateScoutNeto, updateScoutPresets, upsertScoutInformeFromSheet } from '../utils/scoutGenerator';
+import { exportedInformeId, informePlayer, parseSheetHtml, removeScoutInforme, updateScoutInforme, updateScoutNeto, updateScoutPresets, upsertScoutInformeFromSheet } from '../utils/scoutGenerator';
 import { getCountryCode } from '../utils/countryFlags';
 import { isLocalVideo, uploadVideoToDrive, useDrive } from '../utils/drive';
 import { crestPreviewUrl, findClubCrest, searchCrests, toDataUrl } from '../utils/dashCrests';
@@ -1528,7 +1528,7 @@ export function InformePage({ report, informe }: { report: ScoutReport; informe:
     <CrestEditContext.Provider value={edit ? setCrestFor : null}>
     <article className="inf">
       <div className="inf-back">
-        <a href="#informes"><ArrowLeft /><span>Volver al informe del puesto</span></a>
+        {!exportedInformeId && <a href="#informes"><ArrowLeft /><span>Volver al informe del puesto</span></a>}
         {edit && (
           <button
             type="button"

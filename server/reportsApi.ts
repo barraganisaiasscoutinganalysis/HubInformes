@@ -265,6 +265,15 @@ export function reportsApi(): Plugin {
 
           // Fuentes de las familias elegidas, el logo y el ícono, adentro del archivo
           const report = JSON.parse(fs.readFileSync(file, 'utf-8'));
+          // Informe de un jugador solo: el archivo lleva únicamente ese jugador y ningún link publicado
+          const soloId = typeof body.informe === 'string' ? body.informe : '';
+          const solo = soloId ? (report.informes || []).find((inf: any) => inf.id === soloId) : undefined;
+          if (soloId && !solo) return send(res, 404, { success: false, error: 'Ese jugador ya no está en el informe.' });
+          if (solo) {
+            delete solo.published;
+            report.informes = [solo];
+            delete report.published;
+          }
           const families = new Set<string>(['Tactic Sans', ...Object.values(report.fonts || {}).map((f: any) => f?.family).filter(Boolean)]);
           // De Saira van solo los pesos que se usan (más la negrita de los textos)
           const sairaWeights = new Set<number>([700]);
@@ -305,11 +314,12 @@ export function reportsApi(): Plugin {
           }
 
           const json = JSON.stringify(report).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-          const title = String(report.context?.focusTitle || report.name || 'Informe').replace(/[<>&"]/g, '');
+          const soloName = solo ? String(solo.playerEdits?.name || solo.sheet?.player?.name || 'Jugador') : '';
+          const title = String(solo ? soloName : report.context?.focusTitle || report.name || 'Informe').replace(/[<>&"]/g, '');
           html = html
             .replace(/<title>[^<]*<\/title>/, `<title>${title} · Informe de scouting</title>`)
             // Después del <meta charset> (tiene que quedar al principio del archivo); la app es un módulo y corre al final igual
-            .replace('</head>', () => `  <script>window.__IBSG_EXPORT__ = ${json};</script>\n  </head>`);
+            .replace('</head>', () => `  <script>window.__IBSG_EXPORT__ = ${json};${solo ? `window.__IBSG_SOLO__ = ${JSON.stringify(solo.id)};` : ''}</script>\n  </head>`);
 
           const fileName = `${title.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'informe'}.html`;
           res.statusCode = 200;

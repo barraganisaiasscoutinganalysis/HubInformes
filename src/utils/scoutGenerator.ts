@@ -381,6 +381,8 @@ export interface PlayerInforme {
   /** Lo que escribe el scout al final del informe. */
   observation: string;
   createdAt: string;
+  /** Link propio del informe de este jugador solo (se publica aparte del informe del puesto). */
+  published?: ScoutReport['published'];
 }
 
 /** 'comparison': sección Comparativa · 'tiles': bloques de Juego (defensivo y con la pelota). */
@@ -491,6 +493,8 @@ const readLocal = (): ScoutReport[] => {
 /** En el HTML exportado el informe viene adentro del archivo y no hay servidor: todo es de solo lectura. */
 const EMBEDDED: ScoutReport | undefined = typeof window !== 'undefined' ? (window as any).__IBSG_EXPORT__ : undefined;
 export const isExportedView = Boolean(EMBEDDED);
+/** HTML de un jugador solo: muestra únicamente su informe, sin el del puesto. */
+export const exportedInformeId: string | undefined = typeof window !== 'undefined' ? (window as any).__IBSG_SOLO__ : undefined;
 
 let reports: ScoutReport[] = EMBEDDED ? [normalize(EMBEDDED)] : readLocal();
 let version = 0;
@@ -502,32 +506,71 @@ const removed = new Set<string>();
 
 /* ---------- Deshacer y rehacer ---------- */
 
-interface HistoryStep { id: string; before: ScoutReport; after: ScoutReport; at: number }
+/** `before` y `after` llevan solo lo que cambió; `head` y `tail` son los informes enteros, para juntar pasos seguidos. */
+interface HistoryStep { id: string; label: string; before: ScoutReport; after: ScoutReport; at: number; head?: ScoutReport; tail?: ScoutReport }
 const HISTORY_LIMIT = 200;
+const HISTORY_KEY = 'ib_scout_historial';
 let undoSteps: HistoryStep[] = [];
 let redoSteps: HistoryStep[] = [];
+// El historial sobrevive a recargar la página (no a cerrar la pestaña)
+try {
+  const saved = JSON.parse(sessionStorage.getItem(HISTORY_KEY) || 'null');
+  if (Array.isArray(saved?.undo) && Array.isArray(saved?.redo)) { undoSteps = saved.undo; redoSteps = saved.redo; }
+} catch {}
+
+function saveHistory() {
+  const slim = (steps: HistoryStep[]) => steps.map(({ head, tail, ...step }) => step);
+  // Si no entra en el navegador, se guardan los pasos más nuevos
+  for (let keep = HISTORY_LIMIT; keep >= 1; keep = Math.floor(keep / 2)) {
+    try {
+      sessionStorage.setItem(HISTORY_KEY, JSON.stringify({ undo: slim(undoSteps.slice(-keep)), redo: slim(redoSteps.slice(-keep)) }));
+      return;
+    } catch {}
+  }
+  try { sessionStorage.removeItem(HISTORY_KEY); } catch {}
+}
 /** No se deshacen: los pone la app, no quien edita. */
 const UNTRACKED = new Set(['id', 'createdAt', 'updatedAt', 'published']);
 
 const changedKeys = (a: object, b: object) => [...new Set([...Object.keys(a), ...Object.keys(b)])]
   .filter((key) => !UNTRACKED.has(key) && (a as any)[key] !== (b as any)[key]);
 
+const pick = (source: object, keys: string[]) => Object.fromEntries(keys.filter((key) => (source as any)[key] !== undefined).map((key) => [key, (source as any)[key]]));
+
+/** Arma un paso con lo justo: los campos que cambiaron y, de cada jugador, también solo lo que cambió. */
+function makeStep(head: ScoutReport, tail: ScoutReport, at: number): HistoryStep {
+  const keys = changedKeys(head, tail);
+  const before: any = pick(head, keys);
+  const after: any = pick(tail, keys);
+  if (keys.includes('informes')) {
+    const slim = (list: PlayerInforme[], other: PlayerInforme[]) => list.map((inf) => {
+      const twin = other.find((item) => item.id === inf.id);
+      return twin ? { id: inf.id, ...pick(inf, changedKeys(inf, twin)) } : inf;
+    });
+    before.informes = slim(head.informes || [], tail.informes || []);
+    after.informes = slim(tail.informes || [], head.informes || []);
+  }
+  return { id: tail.id, label: describe(head, tail), before, after, at, head, tail };
+}
+
 function remember(next: ScoutReport[]) {
+  let added = false;
   const at = Date.now();
   for (const after of next) {
     const before = reports.find((item) => item.id === after.id);
     if (!before || before === after || changedKeys(before, after).length === 0) continue;
+    added = true;
     redoSteps = redoSteps.filter((step) => step.id !== after.id);
     const last = undoSteps[undoSteps.length - 1];
     // Los campos que guardan letra por letra, y lo que cambia de a varios en un solo gesto, son un solo paso
     const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
-    if (last && last.id === after.id && last.after === before && at - last.at < (typing ? 1000 : 40)) {
-      last.after = after;
-      last.at = at;
+    if (last && last.id === after.id && last.head && last.tail === before && at - last.at < (typing ? 1000 : 40)) {
+      undoSteps = [...undoSteps.slice(0, -1), makeStep(last.head, after, at)];
     } else {
-      undoSteps = [...undoSteps, { id: after.id, before, after, at }].slice(-HISTORY_LIMIT);
+      undoSteps = [...undoSteps, makeStep(before, after, at)].slice(-HISTORY_LIMIT);
     }
   }
+  if (added) saveHistory();
 }
 
 /** Lleva de `from` a `to` solo los campos que cambiaron: lo que se haya guardado aparte no se pisa. */
@@ -570,7 +613,7 @@ const INFORME_FIELD_NAMES: Record<string, string> = {
 };
 
 /** Qué se cambió, para decirlo en el aviso. */
-function describe({ before, after }: HistoryStep): string {
+function describe(before: ScoutReport, after: ScoutReport): string {
   const keys = changedKeys(before, after);
   if (keys.includes('informes')) {
     const list = after.informes || [];
@@ -597,7 +640,8 @@ function travel(id: string, back: boolean): string | null {
   const next = patchReport(current, back ? step.after : step.before, back ? step.before : step.after);
   commit(reports.map((item) => (item.id === id ? next : item)), false);
   schedulePush(id);
-  return describe(step);
+  saveHistory();
+  return step.label;
 }
 
 /** Deshace el último cambio de ese informe y devuelve qué era (null: no hay nada para deshacer). */

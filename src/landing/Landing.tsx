@@ -9,6 +9,8 @@ import {
   restoreScoutReport,
   flushScoutReport,
   isExportedView,
+  exportedInformeId,
+  informePlayer,
   getScoutReports,
   getScoutReportsVersion,
   subscribeScoutReports,
@@ -16,7 +18,7 @@ import {
   redoScoutChange,
   updateScoutContext,
 } from '../utils/scoutGenerator';
-import type { ScoutReport } from '../utils/scoutGenerator';
+import type { PlayerInforme, ScoutReport } from '../utils/scoutGenerator';
 import { resizeImageFile } from '../utils/scoutGeneratorExport';
 import { getCountryCode } from '../utils/countryFlags';
 import { leagueFlag } from '../utils/leagueFlag';
@@ -146,28 +148,30 @@ function flagCodes(report: ScoutReport) {
   return [...codes];
 }
 
-/** Arma el HTML sin bajarlo (para publicar). */
-async function buildExportHtml(report: ScoutReport) {
+/** Lo que lleva el HTML: el informe entero o, si se pasa un jugador, solo el suyo. */
+export const onlyInforme = (report: ScoutReport, informe?: PlayerInforme): ScoutReport =>
+  (informe ? { ...report, informes: [informe] } : report);
+
+async function fetchExport(report: ScoutReport, informe?: PlayerInforme) {
   await flushScoutReport(report.id);
   const res = await fetch(`/api/ib-scout/export/${encodeURIComponent(report.id)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ flags: flagCodes(report) }),
+    body: JSON.stringify({ flags: flagCodes(onlyInforme(report, informe)), informe: informe?.id }),
   });
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || 'No se pudo armar el HTML.');
   const name = res.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] || 'informe.html';
+  return { res, name };
+}
+
+/** Arma el HTML sin bajarlo (para publicar). */
+async function buildExportHtml(report: ScoutReport, informe?: PlayerInforme) {
+  const { res, name } = await fetchExport(report, informe);
   return { name, html: await res.text() };
 }
 
-async function downloadHtml(report: ScoutReport) {
-  await flushScoutReport(report.id);
-  const res = await fetch(`/api/ib-scout/export/${encodeURIComponent(report.id)}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ flags: flagCodes(report) }),
-  });
-  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || 'No se pudo armar el HTML.');
-  const name = res.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] || 'informe.html';
+async function downloadHtml(report: ScoutReport, informe?: PlayerInforme) {
+  const { res, name } = await fetchExport(report, informe);
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -186,13 +190,13 @@ function stepHistory(id: string, back: boolean) {
   toast(text, { id: 'historial', duration: 2500 });
 }
 
-/** Ctrl+Z deshace y Ctrl+Y (o Ctrl+Shift+Z) rehace. Mientras se escribe en un texto, manda el deshacer del navegador. */
+/** Ctrl+Z deshace y Ctrl+Y (o Ctrl+Shift+Z) rehace. Mientras se escribe en un texto, primero se deshace lo tipeado. */
 function useHistoryKeys(id: string | undefined, enabled: boolean) {
   useEffect(() => {
     if (!id || !enabled) return;
     const isText = (el: Element | null): el is HTMLElement => el instanceof HTMLElement
       && (el.isContentEditable || el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && !/^(checkbox|radio|range|color|file|button)$/.test(el.type)));
-    const textOf = (el: HTMLElement) => (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.value : el.innerText);
+    const textOf = (el: HTMLElement) => (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.value : el.innerText.trim());
     let start = { el: document.activeElement, text: isText(document.activeElement) ? textOf(document.activeElement) : '' };
     const onFocus = (event: FocusEvent) => {
       const el = event.target as Element;
@@ -200,28 +204,40 @@ function useHistoryKeys(id: string | undefined, enabled: boolean) {
     };
     const onKey = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
-      const key = event.key.toLowerCase();
+      const key = event.code === 'KeyZ' && !/^[a-z]$/i.test(event.key) ? 'z' : event.key.toLowerCase();
       const back = key === 'z' && !event.shiftKey;
       if (!back && key !== 'y' && key !== 'z') return;
       const el = document.activeElement;
       if (isText(el)) {
         // Texto abierto pero sin tocar: se cierra y se deshace el cambio anterior
-        if (!back || start.el !== el || textOf(el) !== start.text) return;
+        if (!back) return;
+        if (start.el !== el || textOf(el) !== start.text) {
+          // Lo deshace el navegador; si no responde, el texto vuelve a como estaba al abrirlo
+          const typed = textOf(el);
+          const original = start;
+          if (el.isContentEditable && original.el === el) {
+            setTimeout(() => { if (document.activeElement === el && textOf(el) === typed) el.innerText = original.text; }, 60);
+          }
+          return;
+        }
         el.blur();
       }
       event.preventDefault();
       stepHistory(id, back);
     };
     document.addEventListener('focusin', onFocus);
-    window.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('focusin', onFocus); window.removeEventListener('keydown', onKey); };
+    // En captura: antes que cualquier otro programa de la página
+    window.addEventListener('keydown', onKey, true);
+    return () => { document.removeEventListener('focusin', onFocus); window.removeEventListener('keydown', onKey, true); };
   }, [id, enabled]);
 }
 
 /** Barra para manejar los informes. Solo existe en la app local, no en el HTML que se manda. */
-function Toolbar({ reports, selected, onSelect, edit, onEdit }: {
+function Toolbar({ reports, selected, informe, onSelect, edit, onEdit }: {
   reports: ScoutReport[];
   selected: ScoutReport | null;
+  /** Jugador abierto: el HTML y el link salen solo con su informe. */
+  informe?: PlayerInforme;
   onSelect: (id: string | null) => void;
   edit: boolean;
   onEdit: (edit: boolean) => void;
@@ -236,7 +252,7 @@ function Toolbar({ reports, selected, onSelect, edit, onEdit }: {
     setExporting(true);
     const toastId = toast.loading('Armando el HTML… la primera vez tarda unos segundos.');
     try {
-      const { name, size } = await downloadHtml(selected);
+      const { name, size } = await downloadHtml(selected, informe);
       toast.success(`Listo: ${name} (${(size / 1024 / 1024).toLocaleString('es-AR', { maximumFractionDigits: 1 })} MB)`, { id: toastId });
     } catch (err: any) {
       toast.error(err?.message || 'No se pudo armar el HTML.', { id: toastId });
@@ -320,19 +336,19 @@ Cancelar: sumarlo como una copia aparte.`,
         </button>
       )}
       {selected && (
-        <button type="button" onClick={exportHtml} disabled={exporting} title="Descargar el informe como un archivo HTML que se abre solo">
-          {exporting ? <Loader2 className="lp-spin" /> : <Download />}<span>Descargar HTML</span>
+        <button type="button" onClick={exportHtml} disabled={exporting} title={informe ? `Descargar solo el informe de ${informePlayer(informe).name} como un archivo HTML que se abre solo` : 'Descargar el informe como un archivo HTML que se abre solo'}>
+          {exporting ? <Loader2 className="lp-spin" /> : <Download />}<span>{informe ? 'HTML del jugador' : 'Descargar HTML'}</span>
         </button>
       )}
       <button type="button" aria-pressed={driveOpen} className={driveOpen ? 'is-on' : undefined} onClick={() => { setDriveOpen((open) => !open); setFontsOpen(false); setPublishOpen(false); }} title="Google Drive: videos fuera del HTML">
         <UploadCloud /><span>Drive</span>{driveStatus?.connected && <i className="lp-toolbar-dot" aria-label="conectado" />}
       </button>
       {selected && (
-        <button type="button" aria-pressed={publishOpen} className={publishOpen ? 'is-on' : undefined} onClick={() => { setPublishOpen((open) => !open); setDriveOpen(false); setFontsOpen(false); }} title="Publicar en el hub del dashboard y copiar el link">
-          <Send /><span>Publicar</span>
+        <button type="button" aria-pressed={publishOpen} className={publishOpen ? 'is-on' : undefined} onClick={() => { setPublishOpen((open) => !open); setDriveOpen(false); setFontsOpen(false); }} title={informe ? `Publicar solo el informe de ${informePlayer(informe).name} y copiar su link` : 'Publicar en el hub del dashboard y copiar el link'}>
+          <Send /><span>{informe ? 'Publicar jugador' : 'Publicar'}</span>
         </button>
       )}
-      {selected && publishOpen && <PublishPanel report={selected} buildHtml={buildExportHtml} onClose={() => setPublishOpen(false)} />}
+      {selected && publishOpen && <PublishPanel key={informe?.id || 'puesto'} report={selected} informe={informe} buildHtml={buildExportHtml} onClose={() => setPublishOpen(false)} />}
       {driveOpen && <DrivePanel report={selected} onClose={() => setDriveOpen(false)} />}
       {selected && fontsOpen && <FontPanel reportId={selected.id} fonts={selected.fonts} others={reports.filter((item) => item.id !== selected.id)} onClose={() => setFontsOpen(false)} />}
       <button type="button" className="is-primary" onClick={() => onEdit(false)} title="Ver como lo ve el club"><Eye /><span>Vista final</span></button>
@@ -370,7 +386,7 @@ export function Landing() {
   const selected = (isExportedView ? reports[0] : reports.find((item) => item.id === selectedId) || reports[reports.length - 1]) || null;
   useFontLoader(selected?.fonts);
   useHistoryKeys(selected?.id, edit && !isExportedView);
-  const openInforme = hash.startsWith('#informe/') ? selected?.informes?.find((inf) => inf.id === decodeURIComponent(hash.slice(9))) : undefined;
+  const openInforme = exportedInformeId ? selected?.informes?.find((inf) => inf.id === exportedInformeId) : hash.startsWith('#informe/') ? selected?.informes?.find((inf) => inf.id === decodeURIComponent(hash.slice(9))) : undefined;
   // Al volver, que baje a la sección de informes
   useEffect(() => {
     if (!openInforme && hash === '#informes') requestAnimationFrame(() => document.getElementById('informes')?.scrollIntoView());
@@ -379,8 +395,9 @@ export function Landing() {
     if (selected && !isExportedView) localStorage.setItem(SELECTED_KEY, selected.id);
   }, [selected?.id]);
   useEffect(() => {
-    document.title = selected ? `${selected.context.focusTitle || selected.name} · Informe de scouting` : 'Informe de scouting';
-  }, [selected?.context.focusTitle, selected?.name]);
+    const heading = openInforme ? informePlayer(openInforme).name : selected?.context.focusTitle || selected?.name;
+    document.title = heading ? `${heading} · Informe de scouting` : 'Informe de scouting';
+  }, [selected?.context.focusTitle, selected?.name, openInforme?.id]);
 
   return (
     <EditMode.Provider value={edit}>
@@ -424,7 +441,7 @@ export function Landing() {
           {selected && <span>{selected.context.reportDate}</span>}
         </footer>
 
-        {!isExportedView && <Toolbar reports={reports} selected={selected} onSelect={setSelectedId} edit={edit} onEdit={setEdit} />}
+        {!isExportedView && <Toolbar reports={reports} selected={selected} informe={openInforme} onSelect={setSelectedId} edit={edit} onEdit={setEdit} />}
       </div>
     </EditMode.Provider>
   );

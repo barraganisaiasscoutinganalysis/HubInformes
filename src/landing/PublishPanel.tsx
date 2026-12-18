@@ -5,16 +5,18 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Check, Copy, ExternalLink, Loader2, LogOut, Send, X } from 'lucide-react';
 import { toast } from 'sonner';
-import type { ScoutReport } from '../utils/scoutGenerator';
-import { updateScoutPublished } from '../utils/scoutGenerator';
+import type { PlayerInforme, ScoutReport } from '../utils/scoutGenerator';
+import { informePlayer, updateScoutInforme, updateScoutPublished } from '../utils/scoutGenerator';
 import { pendingVideos, useDrive } from '../utils/drive';
 import { HUB_URL, hubConfigured, hubSignIn, hubSignOut, publishToHub, useHubSession } from '../utils/hub';
 
 type Step = { label: string; detail?: string } | null;
 
-export function PublishPanel({ report, buildHtml, onClose }: {
+export function PublishPanel({ report, informe, buildHtml, onClose }: {
   report: ScoutReport;
-  buildHtml: (report: ScoutReport) => Promise<{ name: string; html: string }>;
+  /** Si viene, se publica solo el informe de este jugador, con su propio link. */
+  informe?: PlayerInforme;
+  buildHtml: (report: ScoutReport, informe?: PlayerInforme) => Promise<{ name: string; html: string }>;
   onClose: () => void;
 }) {
   const session = useHubSession();
@@ -23,8 +25,11 @@ export function PublishPanel({ report, buildHtml, onClose }: {
   const [password, setPassword] = useState('');
   const [signing, setSigning] = useState(false);
   const [step, setStep] = useState<Step>(null);
-  const pending = pendingVideos(report);
-  const published = report.published;
+  const pending = pendingVideos(informe ? { ...report, informes: [informe] } : report);
+  const published = informe ? informe.published : report.published;
+  const playerName = informe ? informePlayer(informe).name : undefined;
+  const savePublished = (value: NonNullable<ScoutReport['published']>) =>
+    (informe ? updateScoutInforme(report.id, informe.id, { published: value }, true) : updateScoutPublished(report.id, value));
 
   const signIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,7 +48,7 @@ export function PublishPanel({ report, buildHtml, onClose }: {
     if (step) return;
     try {
       setStep({ label: 'Armando el HTML…' });
-      const { name, html } = await buildHtml(report);
+      const { name, html } = await buildHtml(report, informe);
       const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/\s+/g, ' ').trim() || name.replace(/\.html$/, '');
 
       let driveHtml: { id: string; url: string } | undefined;
@@ -64,10 +69,10 @@ export function PublishPanel({ report, buildHtml, onClose }: {
       }
 
       setStep({ label: 'Subiendo al hub…' });
-      const result = await publishToHub(html, { title, fileName: name, reportDate: new Date().toISOString().slice(0, 10) }, published, (done, total) => {
+      const result = await publishToHub(html, { title, fileName: name, playerName, club: informe ? informePlayer(informe).club || undefined : undefined, reportDate: new Date().toISOString().slice(0, 10) }, published, (done, total) => {
         setStep({ label: 'Subiendo al hub…', detail: `${Math.round((done / total) * 100)}%` });
       });
-      updateScoutPublished(report.id, {
+      savePublished({
         ...result,
         at: new Date().toISOString(),
         driveHtmlId: driveHtml?.id || published?.driveHtmlId,
@@ -87,7 +92,7 @@ export function PublishPanel({ report, buildHtml, onClose }: {
   return (
     <div className="lp-drive lp-publish" role="dialog" aria-label="Publicar">
       <div className="lp-drive-head">
-        <b>Publicar en el hub</b>
+        <b>{playerName ? `Publicar el informe de ${playerName}` : 'Publicar en el hub'}</b>
         <button type="button" className="lp-drive-x" aria-label="Cerrar" onClick={onClose}><X /></button>
       </div>
 
