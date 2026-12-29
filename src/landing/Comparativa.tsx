@@ -6,6 +6,7 @@ import React, { useMemo, useState } from 'react';
 import { BarChart3, Check, CircleDot, PieChart, RotateCcw, SlidersHorizontal, Star, Swords } from 'lucide-react';
 import type { BrutoCell, BrutoColumn, BrutoRow, ScoutReport } from '../utils/scoutGenerator';
 import { updateScoutCompare } from '../utils/scoutGenerator';
+import { shownRows } from '../utils/brutoPercentiles';
 import { useEditMode } from './Editable';
 import { PresetBar } from './Informe';
 import { SectionHead } from './SectionHead';
@@ -116,7 +117,7 @@ function MetricChart({ col, players, tipBind }: { col: BrutoColumn; players: Pla
                 color: p.color,
                 lines: value == null
                   ? ['Sin datos en esta métrica']
-                  : [`${col.label}: ${cell!.text}`, `Percentil ${value} entre los de su puesto`, [p.row.league, p.row.minutes ? `${p.row.minutes.toLocaleString('es-AR')}'` : ''].filter(Boolean).join(' · ')].filter(Boolean),
+                  : [`${col.label}: ${cell!.text}`, `Percentil ${value} entre los ${cell!.group || 'de su puesto'}`, [p.row.league, p.row.minutes ? `${p.row.minutes.toLocaleString('es-AR')}'` : ''].filter(Boolean).join(' · ')].filter(Boolean),
               }))}>
               <span className="lp-cmp-who">{i === 0 && value != null && <Star className="lp-cmp-star" />}{p.short}</span>
               <span className="lp-cmp-track">
@@ -189,7 +190,7 @@ const tipFor = (p: Player, col: BrutoColumn): Omit<Tip, 'x' | 'y'> => {
     color: p.color,
     lines: value == null
       ? [`${col.label}: sin datos`]
-      : [`${col.label}: ${cell!.text}`, `Percentil ${value} entre los de su puesto`, [p.row.league, p.row.minutes ? `${p.row.minutes.toLocaleString('es-AR')}'` : ''].filter(Boolean).join(' · ')].filter(Boolean),
+      : [`${col.label}: ${cell!.text}`, `Percentil ${value} entre los ${cell!.group || 'de su puesto'}`, [p.row.league, p.row.minutes ? `${p.row.minutes.toLocaleString('es-AR')}'` : ''].filter(Boolean).join(' · ')].filter(Boolean),
   };
 };
 
@@ -358,7 +359,7 @@ export function Comparativa({ report, number = '05' }: { report: ScoutReport; nu
     if (edit) updateScoutCompare(report.id, { compareStyle: next });
     else setLocalStyle(next);
   };
-  const rows = report.bruto?.rows || [];
+  const rows = shownRows(report);
   const allColumns = metricColumns(report);
   const picked = (report.neto || []).map((pick) => rows.find((row) => row.key === pick.key)).filter((row): row is BrutoRow => Boolean(row));
   const shorts = useMemo(() => shortNames(picked), [picked.map((r) => r.name).join('|')]);

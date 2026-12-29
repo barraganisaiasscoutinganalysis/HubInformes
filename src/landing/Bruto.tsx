@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { shownRows } from '../utils/brutoPercentiles';
 import { ChevronDown, Download, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { BrutoColumn, BrutoRow, BrutoTable, ScoutReport } from '../utils/scoutGenerator';
@@ -278,7 +279,7 @@ export function Bruto({ report }: { report: ScoutReport }) {
                 </tr>
               </thead>
               <tbody>
-                {table.rows.map((row, index) => (
+                {shownRows(report).map((row, index) => (
                   <tr key={row.key} className={inNeto.has(row.key) ? 'is-neto' : undefined}>
                     <td className="c-rank"><b>{index + 1}</b></td>
                     <td className="c-player">
@@ -340,7 +341,7 @@ export function Bruto({ report }: { report: ScoutReport }) {
               </tbody>
             </table>
           </div>
-          {!edit && <PhoneList table={table} inNeto={inNeto} showMinutes={showMinutes} showScore={showScore} />}
+          {!edit && <PhoneList table={{ ...table, rows: shownRows(report) }} inNeto={inNeto} showMinutes={showMinutes} showScore={showScore} />}
           {edit && table.removed && table.removed.length > 0 && (
             <div className="lp-bruto-tools lp-removed">
               <span className="ed-hint">Columnas sacadas:</span>

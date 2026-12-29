@@ -12,7 +12,7 @@ export const HUB_URL = (import.meta.env.VITE_HUB_URL || 'https://ib-scout2.verce
 export const hubConfigured = Boolean(url && key);
 export const MAX_HUB_BYTES = 45 * 1024 * 1024;
 
-const supabase = createClient(url || 'http://127.0.0.1:54321', key || 'offline', {
+export const supabase = createClient(url || 'http://127.0.0.1:54321', key || 'offline', {
   auth: { persistSession: true, storageKey: 'ibsg-hub-session' },
 });
 

@@ -16,7 +16,7 @@ const noHub = {
   enforce: 'pre' as const,
   load(id: string) {
     if (!/[\/]src[\/]utils[\/]hub\.ts$/.test(id)) return null;
-    return `export const HUB_URL = ''; export const hubConfigured = false; export const MAX_HUB_BYTES = 0;
+    return `export const supabase = null; export const HUB_URL = ''; export const hubConfigured = false; export const MAX_HUB_BYTES = 0;
 export const useHubSession = () => null; export const hubSignIn = async () => {}; export const hubSignOut = async () => {};
 export const VIEWER_URL = ''; export const hubLink = () => ''; export const publishToHub = async () => { throw new Error('No disponible'); };`;
   },

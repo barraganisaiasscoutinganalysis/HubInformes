@@ -14,7 +14,7 @@ const ALT_RANK = (index: number) => `Alternativa ${index + 1}`;
 
 type Group = 'final' | 'alt';
 const groupOf = (pick: ConclusionPick): Group => (pick.group === 'alt' ? 'alt' : 'final');
-const clean = (pick: ConclusionPick): ConclusionPick => ({ key: pick.key, reason: pick.reason, ...(pick.group === 'alt' ? { group: 'alt' as const } : {}) });
+const clean = (pick: ConclusionPick): ConclusionPick => ({ key: pick.key, reason: pick.reason, ...(pick.summary ? { summary: pick.summary } : {}), ...(pick.group === 'alt' ? { group: 'alt' as const } : {}) });
 
 export function Conclusion({ report, number = '06' }: { report: ScoutReport; number?: string }) {
   const edit = useEditMode();

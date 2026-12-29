@@ -71,6 +71,20 @@ export async function exportSlidesPdf(nodes: HTMLElement[], reportName: string) 
   pdf.save(`${safeName(reportName)}.pdf`);
 }
 
+/** La placa vertical del jugador en JPG, al doble de tamaño para que el texto salga nítido. */
+export async function exportCardJpg(node: HTMLElement, playerName: string) {
+  const { toCanvas } = await import('html-to-image');
+  await document.fonts?.ready;
+  const canvas = await toCanvas(node, { width: node.offsetWidth, height: node.offsetHeight, pixelRatio: 2, backgroundColor: '#0a0e0c' });
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+  if (!blob) throw new Error('No se pudo armar la imagen.');
+  const url = URL.createObjectURL(blob);
+  const name = `informe-${safeName(playerName)}.jpg`;
+  download(url, name);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  return { name, size: blob.size };
+}
+
 /** Achica la foto de portada antes de guardarla (viaja dentro del informe a la nube). */
 export function resizeImageFile(file: File, maxSide = 1600): Promise<string> {
   return new Promise((resolve, reject) => {

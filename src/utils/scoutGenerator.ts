@@ -99,7 +99,8 @@ export interface InjuryRow {
   gamesMissed?: number | null;
 }
 
-export interface ConclusionPick { key: string; reason: string; group?: 'final' | 'alt' }
+/** `summary`: la frase del resumen de arriba; si falta, la primera oración de `reason`. */
+export interface ConclusionPick { key: string; reason: string; summary?: string; group?: 'final' | 'alt' }
 
 export interface ScoutReportPlayer {
   id: string;
@@ -194,6 +195,8 @@ export interface BrutoCell {
   text: string;
   /** Percentil cada 90' frente a su puesto en su liga (0-100), o null. */
   percentile: number | null;
+  /** Con quiénes se lo comparó ("delanteros"), si el percentil sale de su informe. */
+  group?: string;
 }
 export interface BrutoRow {
   key: string;
@@ -266,6 +269,8 @@ export interface SheetComparison {
   tournamentId: number;
   seasonId: number;
   position: string;
+  /** Con quiénes se lo compara ("Extremos"), si se eligió a mano; si falta, sale de `position`. */
+  group?: string;
   sampleSize: number;
   minMinutes: number;
   playerFound: boolean;
@@ -313,7 +318,9 @@ export interface PlayerSheet {
   sofascoreRatings: { date: string; rating: number; tournamentId: number }[];
   leagueComparisons: SheetComparison[];
   valuationHistory: { year: number; valueMillions: number; clubName: string }[];
-  careerClubs: { clubName: string; period: string; matches: number; goals: number; assists: number; minutes: number; yellowCards: number; redCards: number }[];
+  careerClubs: { clubName: string; period: string; matches: number; goals: number; assists: number; minutes: number; yellowCards: number; redCards: number;
+    /** La ficha cuenta solo los partidos que jugó. Las viejas sumaban también los del banco. */
+    playedOnly?: boolean }[];
   careerTitles: unknown[];
   trajectory: { id: string; season: string; date: string; fromClub: string; toClub: string; fee: string; transferType: string; marketValue: string }[];
   /** Dos formatos: el viejo (type/from/until/days/games) y el de Transfermarkt (injuryType/startDate/…). */
@@ -342,8 +349,26 @@ export const informePlayer = (informe: PlayerInforme): PlayerSheet['player'] => 
   return { ...informe.sheet.player, ...edits } as PlayerSheet['player'];
 };
 
+/** La ficha con las comparaciones contra la posición elegida a mano. Con una ficha nueva vuelven las suyas hasta recalcular. */
+export const sheetOf = (informe: PlayerInforme): PlayerSheet => {
+  const { sheet, compare } = informe;
+  if (!compare || compare.forSheet !== sheet.generatedAt) return sheet;
+  return {
+    ...sheet,
+    leagueComparisons: sheet.leagueComparisons.map((c) => compare.comparisons.find((own) => own.tournamentId === c.tournamentId && own.seasonId === c.seasonId) || c),
+  };
+};
+
 /** Los cuatro recuadros de la sección Desglose del informe. */
 export type BreakdownField = 'technical' | 'physical' | 'mental' | 'other';
+
+export type SocialLevel = 'good' | 'watch' | 'risk';
+/** Captura de un perfil: la imagen va adentro del informe (data URL). */
+export interface SocialShot { id: string; src: string; wide?: boolean; network?: string; note?: string }
+export interface PlayerSocial { shots?: SocialShot[]; level?: SocialLevel; verdict?: string }
+
+/** Métricas de la placa (cada 90' y totales) y una conclusión más corta que la Observación. */
+export interface PlayerCardSettings { bars?: string[]; data?: string[]; conclusion?: string }
 
 export interface PlayerInforme {
   id: string;
@@ -378,8 +403,14 @@ export interface PlayerInforme {
   metricsNote?: string;
   /** Desglose del jugador por aspectos, antes del Feedback. */
   breakdown?: Partial<Record<BreakdownField, string>>;
-  /** Lo que escribe el scout al final del informe. */
+  /** Lo que escribe el scout en el Feedback. */
   observation: string;
+  /** Última sección: capturas de sus redes y cómo se maneja fuera de la cancha. */
+  social?: PlayerSocial;
+  /** Imagen vertical para mandar (JPG): lo que se eligió distinto de lo automático. */
+  card?: PlayerCardSettings;
+  /** Contra qué posición se lo compara, elegida a mano. `forSheet`: la ficha con la que se calculó. */
+  compare?: { roleId: string; plural: string; forSheet: string; comparisons: SheetComparison[] };
   createdAt: string;
   /** Link propio del informe de este jugador solo (se publica aparte del informe del puesto). */
   published?: ScoutReport['published'];
@@ -609,7 +640,7 @@ const FIELD_NAMES: Record<string, string> = {
 const INFORME_FIELD_NAMES: Record<string, string> = {
   overview: 'Primer paneo', metricsNote: 'Qué dicen las métricas', breakdown: 'Desglose', observation: 'Observación', videos: 'videos',
   comparisonKeys: 'métricas de la Comparativa', dotKeys: 'métricas del gráfico', playerEdits: 'datos del jugador', crest: 'escudo',
-  clubCrests: 'escudos', sheet: 'ficha', roleLabel: 'rol', positionLabel: 'posición',
+  clubCrests: 'escudos', social: 'Redes sociales', card: 'imagen JPG', compare: 'posición con la que se compara', sheet: 'ficha', roleLabel: 'rol', positionLabel: 'posición',
 };
 
 /** Qué se cambió, para decirlo en el aviso. */

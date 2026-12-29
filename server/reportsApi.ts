@@ -33,6 +33,8 @@ const send = (res: ServerResponse, status: number, body: unknown) => {
 };
 
 const readBody = (req: IncomingMessage) => new Promise<string>((resolve, reject) => {
+  // Un acento puede caer partido entre dos trozos: se decodifica de corrido
+  req.setEncoding('utf8');
   let data = '';
   req.on('data', (chunk) => { data += chunk; });
   req.on('end', () => resolve(data));

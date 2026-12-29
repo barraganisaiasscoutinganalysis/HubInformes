@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Ban, Bookmark, Check, FileUp, ImageUp, Plus, Sea
 import { toast } from 'sonner';
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { BreakdownField, InformeVideo, MetricPresetScope, PlayerEditField, PlayerInforme, PlayerSheet, ScoutReport, SheetComparison, SheetComparisonMetric, SheetMetricStat } from '../utils/scoutGenerator';
-import { exportedInformeId, informePlayer, parseSheetHtml, removeScoutInforme, updateScoutInforme, updateScoutNeto, updateScoutPresets, upsertScoutInformeFromSheet } from '../utils/scoutGenerator';
+import { exportedInformeId, informePlayer, parseSheetHtml, sheetOf, removeScoutInforme, updateScoutInforme, updateScoutNeto, updateScoutPresets, upsertScoutInformeFromSheet } from '../utils/scoutGenerator';
 import { getCountryCode } from '../utils/countryFlags';
 import { isLocalVideo, uploadVideoToDrive, useDrive } from '../utils/drive';
 import { crestPreviewUrl, findClubCrest, searchCrests, toDataUrl } from '../utils/dashCrests';
@@ -15,6 +15,8 @@ import { Editable, useEditMode } from './Editable';
 import { SectionHead } from './SectionHead';
 import { MetricHelp } from './MetricHelp';
 import { DotPlots, MAX_DOT_METRICS } from './DotPlots';
+import { ComparePicker } from './ComparePicker';
+import { SocialSection, hasSocial } from './Social';
 
 /* ---------- Formato ---------- */
 
@@ -105,17 +107,19 @@ const LABELS: Record<string, string> = {
 };
 
 /** Si una métrica no tiene nombre, al menos que no se vea la clave en inglés pegada. */
-const labelOf = (key: string) => LABELS[key] || key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/Percentage$/i, '%');
+export const labelOf = (key: string) => LABELS[key] || key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/Percentage$/i, '%');
 
-const POSITION_PLURAL: Record<string, string> = { G: 'Arqueros', D: 'Defensores', M: 'Mediocampistas', F: 'Delanteros' };
+export const POSITION_PLURAL: Record<string, string> = { G: 'Arqueros', D: 'Defensores', M: 'Mediocampistas', F: 'Delanteros' };
+/** Con quiénes se compara: el grupo elegido a mano o el de Sofascore. */
+export const pluralOf = (comparison?: SheetComparison) => comparison?.group || POSITION_PLURAL[comparison?.position || ''] || 'Jugadores';
 
 /** La comparación completa (todas las métricas), si la ficha la trae; si no, las que eligió la ficha. */
-const allMetricsOf = (comparison?: SheetComparison) => comparison?.allMetrics?.length ? comparison.allMetrics : comparison?.metrics || [];
+export const allMetricsOf = (comparison?: SheetComparison) => comparison?.allMetrics?.length ? comparison.allMetrics : comparison?.metrics || [];
 
-const isPct = (key: string) => /Percentage$/.test(key);
+export const isPct = (key: string) => /Percentage$/.test(key);
 const num = (value: number, digits: number) => value.toLocaleString('es-AR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
-function fmt(value: number | null | undefined, key: string, per90: boolean) {
+export function fmt(value: number | null | undefined, key: string, per90: boolean) {
   if (value == null || Number.isNaN(value)) return '—';
   if (isPct(key)) return `${value.toLocaleString('es-AR', { maximumFractionDigits: 1 })}%`;
   if (key === 'rating') return num(value, 2);
@@ -123,7 +127,7 @@ function fmt(value: number | null | undefined, key: string, per90: boolean) {
 }
 
 /** "€ 800.0 K" → "€800 mil", "€ 1.5 M" → "€1,5 M" */
-function prettyValue(raw?: string) {
+export function prettyValue(raw?: string) {
   const match = raw?.match(/([€$£])\s*([\d.,]+)\s*([KkMm])/);
   if (!match) return raw?.trim() || '';
   const amount = Number(match[2].replace(',', '.'));
@@ -137,10 +141,10 @@ const shortDate = (iso: string) => {
 
 /* ---------- Datos ---------- */
 
-type Stats = PlayerSheet['sofascoreStats'][number];
+export type Stats = PlayerSheet['sofascoreStats'][number];
 
 /** La competencia principal: la que tiene comparación con su liga; si no, la de más minutos. */
-function mainStats(sheet: PlayerSheet): Stats | undefined {
+export function mainStats(sheet: PlayerSheet): Stats | undefined {
   const found = sheet.leagueComparisons.find((c) => c.playerFound);
   if (found) {
     const match = sheet.sofascoreStats.find((s) => s.tournamentId === found.tournamentId && s.seasonId === found.seasonId)
@@ -155,18 +159,18 @@ function mainStats(sheet: PlayerSheet): Stats | undefined {
  * (al arco + desviados + bloqueados = remates) y los que bloqueó el jugador vienen en outfielderBlocks.
  * En las que traen pocos datos (Uruguay, ascenso, reservas) no hay desviados y blockedShots ya es el defensivo.
  */
-const blocksAreDefensive = (stats?: Stats) => stats?.statistics.shotsOffTarget == null;
+export const blocksAreDefensive = (stats?: Stats) => stats?.statistics.shotsOffTarget == null;
 
 /** La comparación de esa misma temporada: la de otro año no sirve, los percentiles serían de otros números. */
-const comparisonFor = (sheet: PlayerSheet, stats?: Stats) =>
+export const comparisonFor = (sheet: PlayerSheet, stats?: Stats) =>
   stats ? sheet.leagueComparisons.find((c) => c.playerFound && c.tournamentId === stats.tournamentId && c.seasonId === stats.seasonId) : undefined;
 
-const competitionLabel = (stats: Stats) => `${stats.competition} ${stats.season.match(/\d{4}/)?.[0] || ''}`.trim();
+export const competitionLabel = (stats: Stats) => `${stats.competition} ${stats.season.match(/\d{4}/)?.[0] || ''}`.trim();
 
 /* ---------- Bloques ---------- */
 
 /** "DEFENSOR" → "Defensor" (textos guardados todo en mayúsculas). */
-const niceCase = (text?: string | null) => (text && text === text.toUpperCase() && /[A-ZÁÉÍÓÚÑ]{2}/.test(text) ? text.charAt(0) + text.slice(1).toLowerCase() : text || '');
+export const niceCase = (text?: string | null) => (text && text === text.toUpperCase() && /[A-ZÁÉÍÓÚÑ]{2}/.test(text) ? text.charAt(0) + text.slice(1).toLowerCase() : text || '');
 
 
 /** Nombres de Transfermarkt (en inglés) → español. */
@@ -213,7 +217,7 @@ function InjuryItem({ injury }: { injury: PlayerSheet['injuries'][number] }) {
 }
 
 /** "Argentina, Italia" → cada país con su bandera. */
-const splitNationalities = (text?: string) => (text || '').split(/\s*(?:,|\/|\||;|\s+y\s+|\s+-\s+)\s*/i).map((n) => n.trim()).filter(Boolean);
+export const splitNationalities = (text?: string) => (text || '').split(/\s*(?:,|\/|\||;|\s+y\s+|\s+-\s+)\s*/i).map((n) => n.trim()).filter(Boolean);
 
 function Nationalities({ text }: { text: string }) {
   const list = splitNationalities(text);
@@ -410,14 +414,18 @@ function Tile({ metric, name, lowerIsBetter, label, percentile, value, unit, foo
 }
 
 function RatingChart({ sheet }: { sheet: PlayerSheet }) {
+  const [width, setWidth] = useState(0);
   const names = new Map(sheet.sofascoreStats.map((s) => [s.tournamentId, s.competition]));
-  const data = sheet.sofascoreRatings.map((r) => ({ ...r, label: shortDate(r.date), competition: names.get(r.tournamentId) || '' }));
+  const data = sheet.sofascoreRatings.filter((r) => r.rating > 0).map((r) => ({ ...r, label: shortDate(r.date), competition: names.get(r.tournamentId) || '' }));
   if (data.length === 0) return null;
   const average = data.reduce((sum, r) => sum + r.rating, 0) / data.length;
   const best = data.reduce((top, r) => (r.rating > top.rating ? r : top), data[0]);
   const good = data.filter((r) => r.rating >= 7).length;
   // Cambio de competencia: una línea vertical donde empieza la nueva
-  const switches = data.filter((r, i) => i > 0 && r.tournamentId !== data[i - 1].tournamentId);
+  const starts = data.flatMap((r, i) => (i > 0 && r.tournamentId !== data[i - 1].tournamentId ? [i] : []));
+  // El nombre va solo si entra hasta el cambio siguiente; si no, se encimarían
+  const step = data.length > 1 ? Math.max(0, width - 54) / (data.length - 1) : 0;
+  const switches = starts.map((at, i) => ({ ...data[at], fits: ((starts[i + 1] ?? data.length - 1) - at) * step > data[at].competition.length * 6.4 + 12 }));
 
   return (
     <div className="inf-card inf-rating">
@@ -431,7 +439,7 @@ function RatingChart({ sheet }: { sheet: PlayerSheet }) {
         <div><span>Partidos con 7 o más</span><b>{good}<em>/{data.length}</em></b><small>{Math.round((good / data.length) * 100)}% de sus partidos</small></div>
       </div>
       <div className="inf-chart">
-        <ResponsiveContainer width="100%" height={300}>
+        <ResponsiveContainer width="100%" height={300} onResize={setWidth}>
           <ComposedChart data={data} margin={{ top: 20, right: 12, bottom: 0, left: -18 }}>
             <defs>
               <linearGradient id="inf-rating-fill" x1="0" y1="0" x2="0" y2="1">
@@ -444,7 +452,7 @@ function RatingChart({ sheet }: { sheet: PlayerSheet }) {
             <YAxis domain={[5, 9]} ticks={[5, 6, 7, 8, 9]} tick={{ fill: '#8a968f', fontSize: 12 }} tickLine={false} axisLine={false} />
             <ReferenceLine y={average} stroke="#f9bd40" strokeDasharray="4 4" strokeOpacity={0.7} />
             {switches.map((r) => (
-              <ReferenceLine key={r.date} x={r.label} stroke="#3a4640" strokeDasharray="2 4" label={{ value: r.competition, position: 'insideTopRight', fill: '#8a968f', fontSize: 11 }} />
+              <ReferenceLine key={r.date} x={r.label} stroke="#3a4640" strokeDasharray="2 4" label={r.fits ? { value: r.competition, position: 'insideTopLeft', fill: '#8a968f', fontSize: 11 } : undefined} />
             ))}
             <Tooltip
               cursor={{ stroke: '#3a4640' }}
@@ -472,6 +480,7 @@ function RatingChart({ sheet }: { sheet: PlayerSheet }) {
         <span><i style={{ background: RATING_COLORS.average }} />6,5–6,9</span>
         <span><i style={{ background: RATING_COLORS.low }} />Menos de 6,5</span>
         <span><i className="is-line" />Promedio</span>
+        {switches.some((r) => !r.fits) && <span>Línea vertical: cambia de torneo (el nombre aparece al tocar cada punto)</span>}
       </div>
     </div>
   );
@@ -486,14 +495,14 @@ function CompetitionCards({ sheet, crestOf }: { sheet: PlayerSheet; crestOf: (na
         const st = s.statistics;
         const minutes = st.minutesPlayed || 0;
         return (
-          <div key={`${s.tournamentId}-${s.seasonId}`} className="inf-comp" data-tier={ratingTier(st.rating)}>
+          <div key={`${s.tournamentId}-${s.seasonId}`} className="inf-comp" data-tier={ratingTier(st.rating || null)}>
             <div className="inf-comp-head">
               <ClubCrest src={crestOf(s.team || s.competition)} name={s.team || s.competition} />
               <div className="inf-comp-title">
                 <b>{s.competition}</b>
                 <span>{[s.season, s.team].filter(Boolean).join(' · ')}</span>
               </div>
-              <div className="inf-comp-rating"><b>{fmt(st.rating, 'rating', false)}</b><span>Rating</span></div>
+              <div className="inf-comp-rating"><b>{fmt(st.rating || null, 'rating', false)}</b><span>Rating</span></div>
             </div>
             <div className="inf-comp-nums">
               <div><b>{st.appearances ?? '—'}</b><span>PJ</span></div>
@@ -546,6 +555,9 @@ const COMPARISON_GROUPS: { group: string; keys: string[] }[] = [
   { group: 'Ataque', keys: ['goals', 'expectedGoals', 'totalShots', 'shotsOnTarget', 'shotsFromInsideTheBox', 'bigChancesMissed', 'goalConversionPercentage', 'penaltyGoals', 'penaltiesTaken', 'attackingActions', 'wasFouled', 'offsides'] },
   { group: 'Físico y disciplina', keys: ['kilometersCovered', 'numberOfSprints', 'fouls', 'yellowCards', 'redCards'] },
 ];
+
+/** Todo lo que se puede comparar (menos lo de los arqueros). */
+export const COMPARISON_KEYS = COMPARISON_GROUPS.flatMap((g) => g.keys).filter((key) => !/^(saves|goalsPrevented|cleanSheet|goalsConceded|savedShotsFromInsideTheBox)$/.test(key));
 
 /** Selector de la Comparativa: todas las métricas que el dashboard comparó con la liga. */
 function ComparisonPicker({ metrics, selected, onChange, onClose, onReset, partial, top }: {
@@ -622,7 +634,8 @@ const seasonOrder = (season: string) => {
 
 /** Comparativa: se ve el gráfico o los percentiles, y solo los años elegidos (al abrir, el último). */
 function Comparisons({ report, informe }: { report: ScoutReport; informe: PlayerInforme }) {
-  const found = informe.sheet.leagueComparisons.filter((c) => c.playerFound);
+  const edit = useEditMode();
+  const found = sheetOf(informe).leagueComparisons.filter((c) => c.playerFound);
   const seasons = [...new Set(found.map((c) => c.season))].sort((a, b) => seasonOrder(b) - seasonOrder(a));
   const [chosen, setChosen] = useState<string[] | null>(null);
   const [view, setView] = useState<ComparisonView>('dots');
@@ -639,6 +652,7 @@ function Comparisons({ report, informe }: { report: ScoutReport; informe: Player
   const guided = visible.find((c) => !c.points || shownView === 'percentiles');
   return (
     <>
+      {edit && <ComparePicker report={report} informe={informe} />}
       {(hasDots || seasons.length > 1) && (
         <div className="inf-comp-controls">
           {hasDots && (
@@ -659,7 +673,7 @@ function Comparisons({ report, informe }: { report: ScoutReport; informe: Player
           )}
         </div>
       )}
-      {guided && <PercentileGuide group={(POSITION_PLURAL[guided.position] || 'jugadores').toLowerCase()} minMinutes={guided.minMinutes} />}
+      {guided && <PercentileGuide group={pluralOf(guided).toLowerCase()} minMinutes={guided.minMinutes} />}
       {visible.map((c) => <ComparisonBars key={`${c.tournamentId}-${c.seasonId}`} comparison={c} view={c.points ? shownView : 'percentiles'} report={report} informe={informe} />)}
     </>
   );
@@ -733,14 +747,14 @@ function ComparisonBars({ comparison, view, report, informe }: { comparison: She
             per90={scale === 'per90'}
             metrics={dotMetrics}
             playerName={informe.sheet.player.name}
-            group={(POSITION_PLURAL[comparison.position] || 'jugadores').toLowerCase()}
+            group={pluralOf(comparison).toLowerCase()}
             format={fmt}
           />
         </div>
       ) : (
         <>
           <div className="inf-kpis">
-            <div><span>{POSITION_PLURAL[comparison.position] || 'Jugadores'} comparados</span><b>{comparison.sampleSize}</b><small>con {comparison.minMinutes.toLocaleString('es-AR')}+ minutos</small></div>
+            <div><span>{pluralOf(comparison)} comparados</span><b>{comparison.sampleSize}</b><small>con {comparison.minMinutes.toLocaleString('es-AR')}+ minutos</small></div>
             <div data-tier={tier(avg)}><span>Percentil promedio</span><b>{avg != null ? `P${avg}` : '—'}</b><small>en {ranked.length} métricas</small></div>
             <div><span>Por encima del 60</span><b>{above}<em>/{ranked.length}</em></b><small>métricas destacadas</small></div>
           </div>
@@ -778,7 +792,7 @@ type TileDef = { key: string; label?: string; pct?: string; unit?: string; raw?:
 type BlockId = 'defense' | 'ball';
 
 /** Todo lo que se puede mostrar, agrupado para el selector. */
-const CATALOG: { group: string; items: TileDef[] }[] = [
+export const CATALOG: { group: string; items: TileDef[] }[] = [
   {
     group: 'Defensa',
     items: [
@@ -845,7 +859,7 @@ const CATALOG: { group: string; items: TileDef[] }[] = [
     ],
   },
 ];
-const ALL_TILES = new Map(CATALOG.flatMap((g) => g.items).map((d) => [d.key, d]));
+export const ALL_TILES = new Map(CATALOG.flatMap((g) => g.items).map((d) => [d.key, d]));
 
 const BLOCKS: { id: BlockId; title: string; defaults: string[] }[] = [
   {
@@ -860,7 +874,7 @@ const BLOCKS: { id: BlockId; title: string; defaults: string[] }[] = [
   },
 ];
 
-const tileLabel = (d: TileDef) => d.label || labelOf(d.key);
+export const tileLabel = (d: TileDef) => d.label || labelOf(d.key);
 
 /** Valores cada 90' de la competencia elegida, con percentil donde la liga lo tiene. */
 function Tiles({ stats, comparison, keys }: { stats: Stats; comparison?: SheetComparison; keys: string[] }) {
@@ -870,7 +884,7 @@ function Tiles({ stats, comparison, keys }: { stats: Stats; comparison?: SheetCo
     if (stats.statistics[sourceOf(key)] == null) return false;
     // Si la liga no mide ese dato (viene vacío en la comparación), el 0 no significa nada
     const inLeague = allMetricsOf(comparison).find((m) => m.key === sourceOf(key));
-    return !(inLeague && inLeague.per90?.playerValue == null);
+    return !(inLeague && !Number(stats.statistics[sourceOf(key)]) && inLeague.per90?.playerValue == null);
   });
   if (tiles.length === 0 || minutes === 0) return <p className="inf-note">Sin datos de esta competencia.</p>;
   return (
@@ -1002,7 +1016,7 @@ function MetricPicker({ stats, selected, onChange, onClose, onReset, top }: {
 }
 
 function StatBlocks({ report, informe }: { report: ScoutReport; informe: PlayerInforme }) {
-  const { sheet } = informe;
+  const sheet = sheetOf(informe);
   const edit = useEditMode();
   const options = sheet.sofascoreStats.filter((s) => (s.statistics.minutesPlayed || 0) > 0);
   const main = mainStats(sheet);
@@ -1030,7 +1044,7 @@ function StatBlocks({ report, informe }: { report: ScoutReport; informe: PlayerI
       )}
       <p className="inf-note">
         Cada 90' en {competitionLabel(stats)} ({fmt(stats.statistics.minutesPlayed, 'minutes', false)} minutos).
-        {comparison ? ` La barra y la P marcan su percentil frente a los ${(POSITION_PLURAL[comparison.position] || 'jugadores').toLowerCase()} de la liga (ver «¿Qué es el percentil?» en Comparativa).` : ' Esta temporada no tiene comparación con la liga.'}
+        {comparison ? ` La barra y la P marcan su percentil frente a los ${pluralOf(comparison).toLowerCase()} de la liga (ver «¿Qué es el percentil?» en Comparativa).` : ' Esta temporada no tiene comparación con la liga.'}
       </p>
       {BLOCKS.map((block) => {
         const keys = keysFor(block);
@@ -1091,11 +1105,13 @@ function resolveClub(name: string, sheet: PlayerSheet) {
 }
 
 function Career({ sheet, crestOf }: { sheet: PlayerSheet; crestOf: (name?: string | null) => string | undefined }) {
+  // Las fichas viejas sumaban al PJ los partidos en que no entró: ese número no se muestra
+  const counted = sheet.careerClubs.some((c) => c.playedOnly);
   const maxMinutes = Math.max(...sheet.careerClubs.map((c) => c.minutes || 0), 1);
   return (
     <div className="inf-career">
       <div className="inf-card">
-        <div className="inf-card-head"><h3>Clubes</h3><span className="inf-card-kicker">{sheet.careerClubs.length} clubes</span></div>
+        <div className="inf-card-head"><h3>Clubes</h3><span className="inf-card-kicker">{sheet.careerClubs.length} {sheet.careerClubs.length === 1 ? 'club' : 'clubes'}</span></div>
         <div className="inf-clubs">
           {sheet.careerClubs.map((c) => (
             <div key={c.clubName} className="inf-club-row">
@@ -1104,8 +1120,8 @@ function Career({ sheet, crestOf }: { sheet: PlayerSheet; crestOf: (name?: strin
                 <div className="inf-club-name"><b>{c.clubName}</b><span>{c.period}</span></div>
                 <div className="inf-club-meter"><i style={{ width: `${((c.minutes || 0) / maxMinutes) * 100}%` }} /></div>
               </div>
-              <div className="inf-club-nums">
-                <div><b>{c.matches}</b><span>PJ</span></div>
+              <div className="inf-club-nums" style={counted ? undefined : { gridTemplateColumns: '60px repeat(3, 40px)' }}>
+                {counted && <div><b>{c.playedOnly ? c.matches : '—'}</b><span>PJ</span></div>}
                 <div><b>{c.minutes.toLocaleString('es-AR')}</b><span>Min</span></div>
                 <div><b>{c.goals}</b><span>G</span></div>
                 <div><b>{c.assists}</b><span>A</span></div>
@@ -1334,7 +1350,7 @@ function ReportTabs({ items }: { items: { id: string; label: string }[] }) {
 
 /* ---------- Desglose ---------- */
 
-const BREAKDOWN: { field: BreakdownField; title: string; placeholder: string }[] = [
+export const BREAKDOWN: { field: BreakdownField; title: string; placeholder: string }[] = [
   { field: 'technical', title: 'Aspectos técnicos', placeholder: 'Control, pase, regate, definición, pierna menos hábil, juego aéreo…' },
   { field: 'physical', title: 'Aspectos físicos', placeholder: 'Velocidad, potencia, resistencia, fuerza en el duelo, lesiones…' },
   { field: 'mental', title: 'Aspectos mentales', placeholder: 'Toma de decisiones, concentración, carácter, reacción al error, trabajo sin la pelota…' },
@@ -1368,7 +1384,7 @@ function Breakdown({ report, informe }: { report: ScoutReport; informe: PlayerIn
 
 export function InformePage({ report, informe }: { report: ScoutReport; informe: PlayerInforme }) {
   const edit = useEditMode();
-  const { sheet } = informe;
+  const sheet = sheetOf(informe);
   const p = informePlayer(informe);
   const original = sheet.player as Record<string, unknown>;
   // Guardar un dato a mano; vacío o igual al de la ficha = vuelve el de la ficha
@@ -1439,6 +1455,14 @@ export function InformePage({ report, informe }: { report: ScoutReport; informe:
   const positionLabel = informe.positionLabel ?? p.position ?? '';
 
   const sections: { id: string; tab: string; title: string; sub?: string; body: React.ReactNode }[] = [
+    // Primero verlo jugar; los números vienen después
+    ...(edit || informe.videos?.length ? [{
+      id: 'inf-video',
+      tab: 'Video',
+      title: 'Video',
+      sub: 'Sus acciones, para verlo jugar',
+      body: <VideoSection report={report} informe={informe} />,
+    }] : []),
     {
       id: 'inf-rendimiento',
       tab: 'Rendimiento',
@@ -1450,7 +1474,7 @@ export function InformePage({ report, informe }: { report: ScoutReport; informe:
       id: 'inf-comparativa',
       tab: 'Comparativa',
       title: 'Comparativa',
-      sub: `Frente a los ${(POSITION_PLURAL[sheet.leagueComparisons.find((c) => c.playerFound)?.position || ''] || 'jugadores').toLowerCase()} de su liga`,
+      sub: `Frente a los ${pluralOf(sheet.leagueComparisons.find((c) => c.playerFound)).toLowerCase()} de su liga`,
       body: <Comparisons key={informe.id} report={report} informe={informe} />,
     }] : []),
     { id: 'inf-juego', tab: 'Juego', title: 'Juego defensivo y con la pelota', body: (
@@ -1472,13 +1496,6 @@ export function InformePage({ report, informe }: { report: ScoutReport; informe:
         )}
       </>
     ) },
-    ...(edit || informe.videos?.length ? [{
-      id: 'inf-video',
-      tab: 'Video',
-      title: 'Video',
-      sub: 'Sus acciones, para verlo jugar',
-      body: <VideoSection report={report} informe={informe} />,
-    }] : []),
     { id: 'inf-carrera', tab: 'Carrera', title: 'Carrera', body: <Career sheet={sheet} crestOf={crestOf} /> },
     ...(edit || Object.values(informe.breakdown || {}).some(Boolean) ? [{
       id: 'inf-desglose',
@@ -1522,6 +1539,13 @@ export function InformePage({ report, informe }: { report: ScoutReport; informe:
         </div>
       ),
     },
+    ...(edit || hasSocial(informe.social) ? [{
+      id: 'inf-redes',
+      tab: 'Redes',
+      title: 'Redes sociales',
+      sub: 'Cómo se maneja fuera de la cancha',
+      body: <SocialSection key={informe.id} report={report} informe={informe} />,
+    }] : []),
   ];
 
   return (

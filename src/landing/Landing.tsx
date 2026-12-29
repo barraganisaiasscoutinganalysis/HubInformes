@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { Download, Eye, FolderOpen, ImagePlus, UploadCloud, Send, Loader2, Pencil, Plus, Redo2, Trash2, Type, Undo2, X } from 'lucide-react';
+import { Download, Eye, FolderOpen, Image as ImageIcon, ImagePlus, UploadCloud, Send, Loader2, Pencil, Plus, Redo2, Trash2, Type, Undo2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   canRedoScout,
@@ -28,16 +28,19 @@ import { Bruto } from './Bruto';
 import { Neto } from './Neto';
 import { InformePage, Informes } from './Informe';
 import { Comparativa } from './Comparativa';
+import { Resumen, hasResumen } from './Resumen';
 import { Conclusion } from './Conclusion';
 import { Disclaimer } from './Disclaimer';
 import { DrivePanel } from './DrivePanel';
 import { PublishPanel } from './PublishPanel';
+import { PlayerCardPanel } from './PlayerCard';
 import { refreshDriveStatus, useDrive } from '../utils/drive';
 import { SectionHead } from './SectionHead';
 import { FontPanel, fontVars, useFontLoader } from './FontPanel';
 import './landing.css';
 import './wrapped.css';
 import './fonts.css';
+import './playerCard.css';
 
 const SELECTED_KEY = 'ib_scout_generator_selected';
 const EDIT_KEY = 'ib_scout_landing_edit';
@@ -92,7 +95,7 @@ function Hero({ report }: { report: ScoutReport }) {
         <Editable as="span" className="k" value={ctx.focusKicker} placeholder="En el foco" onChange={(focusKicker) => set({ focusKicker })} />
         <Editable as="h1" className="h" value={ctx.focusTitle} placeholder="Lateral izquierdo" onChange={(focusTitle) => set({ focusTitle })} />
         <Editable as="p" className="s" rich multiline value={ctx.coverSummary} placeholder="Laterales izquierdos **SUB-27** para ojear basado en métricas" onChange={(coverSummary) => set({ coverSummary })} />
-        <a className="lp-cta" href="#consigna"><span>Ver el informe</span><i>↓</i></a>
+        <a className="lp-cta" href={hasResumen(report) ? '#resumen' : '#consigna'}><span>Ver el informe</span><i>↓</i></a>
       </div>
       {edit && (
         <div className="lp-hero-photo-tools">
@@ -245,6 +248,7 @@ function Toolbar({ reports, selected, informe, onSelect, edit, onEdit }: {
   const [fontsOpen, setFontsOpen] = useState(false);
   const [driveOpen, setDriveOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [cardOpen, setCardOpen] = useState(false);
   const { status: driveStatus } = useDrive();
   const [exporting, setExporting] = useState(false);
   const exportHtml = async () => {
@@ -340,6 +344,11 @@ Cancelar: sumarlo como una copia aparte.`,
           {exporting ? <Loader2 className="lp-spin" /> : <Download />}<span>{informe ? 'HTML del jugador' : 'Descargar HTML'}</span>
         </button>
       )}
+      {selected && informe && (
+        <button type="button" onClick={() => { setCardOpen(true); setDriveOpen(false); setFontsOpen(false); setPublishOpen(false); }} title={`Descargar en JPG el resumen de ${informePlayer(informe).name} como una imagen vertical`}>
+          <ImageIcon /><span>JPG</span>
+        </button>
+      )}
       <button type="button" aria-pressed={driveOpen} className={driveOpen ? 'is-on' : undefined} onClick={() => { setDriveOpen((open) => !open); setFontsOpen(false); setPublishOpen(false); }} title="Google Drive: videos fuera del HTML">
         <UploadCloud /><span>Drive</span>{driveStatus?.connected && <i className="lp-toolbar-dot" aria-label="conectado" />}
       </button>
@@ -349,6 +358,7 @@ Cancelar: sumarlo como una copia aparte.`,
         </button>
       )}
       {selected && publishOpen && <PublishPanel key={informe?.id || 'puesto'} report={selected} informe={informe} buildHtml={buildExportHtml} onClose={() => setPublishOpen(false)} />}
+      {selected && informe && cardOpen && <PlayerCardPanel key={informe.id} report={selected} informe={informe} onClose={() => setCardOpen(false)} />}
       {driveOpen && <DrivePanel report={selected} onClose={() => setDriveOpen(false)} />}
       {selected && fontsOpen && <FontPanel reportId={selected.id} fonts={selected.fonts} others={reports.filter((item) => item.id !== selected.id)} onClose={() => setFontsOpen(false)} />}
       <button type="button" className="is-primary" onClick={() => onEdit(false)} title="Ver como lo ve el club"><Eye /><span>Vista final</span></button>
@@ -421,6 +431,7 @@ export function Landing() {
         ) : selected ? (
           <main>
             <Hero report={selected} />
+            <Resumen report={selected} />
             <Consigna context={selected.context} onChange={(change) => updateScoutContext(selected.id, change)} />
             <Bruto report={selected} />
             <Neto report={selected} />

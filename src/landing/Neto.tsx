@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { shownRows } from '../utils/brutoPercentiles';
 import { Check, ChevronLeft, ChevronRight, RotateCcw, SlidersHorizontal, Star, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { BrutoRow, ContextNationality, NetoPick, ScoutReport } from '../utils/scoutGenerator';
@@ -180,7 +181,7 @@ function NetoCard({ report, row, pick, index, total }: { report: ScoutReport; ro
 
 export function Neto({ report }: { report: ScoutReport }) {
   const edit = useEditMode();
-  const rows = report.bruto?.rows || [];
+  const rows = shownRows(report);
   // Solo los que siguen en la tabla bruta
   const picks = (report.neto || []).filter((pick) => rows.some((row) => row.key === pick.key));
   const [picking, setPicking] = useState(false);
